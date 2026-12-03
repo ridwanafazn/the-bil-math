@@ -478,3 +478,112 @@ class Segmen<T extends Object> extends StatelessWidget {
     ),
   );
 }
+
+/// Navigasi melayang: kapsul yang tidak menempel ke tepi layar. Tab terpilih
+/// melebar menampilkan namanya.
+class NavMelayang extends StatelessWidget {
+  const NavMelayang({
+    super.key,
+    required this.terpilih,
+    required this.isi,
+    required this.onPilih,
+  });
+  final int terpilih;
+  final List<(IconData, String)> isi;
+  final ValueChanged<int> onPilih;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    minimum: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+    child: Container(
+      height: 62,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: C.card,
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: C.line),
+        boxShadow: [
+          BoxShadow(
+            color: C.ink.withValues(alpha: .14),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          for (final (i, (ikon, label)) in isi.indexed)
+            _tab(context, i, ikon, label),
+        ],
+      ),
+    ),
+  );
+
+  Widget _tab(BuildContext context, int i, IconData ikon, String label) {
+    final aktif = i == terpilih;
+    final warna = aktif ? C.primary : C.muted;
+    return Semantics(
+      button: true,
+      selected: aktif,
+      label: label,
+      excludeSemantics: true,
+      onTap: () => onPilih(i),
+      child: Tekan(
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onPilih(i);
+            },
+            child: AnimatedContainer(
+              duration: motion(context, 260),
+              curve: Curves.easeOutCubic,
+              height: 46,
+              constraints: const BoxConstraints(minWidth: 64),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              decoration: ShapeDecoration(
+                color: aktif ? C.tint : C.card.withValues(alpha: 0),
+                shape: const StadiumBorder(),
+              ),
+              child: AnimatedSize(
+                duration: motion(context, 260),
+                curve: Curves.easeOutCubic,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(ikon, size: 22, color: warna),
+                    if (aktif) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        label,
+                        style: TextStyle(
+                          color: warna,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dua huruf depan nama, untuk avatar.
+String inisial(String nama) => nama
+    .split(RegExp(r'[ @.,]+'))
+    .where((k) => k.isNotEmpty)
+    .take(2)
+    .map((k) => k[0])
+    .join()
+    .toUpperCase();

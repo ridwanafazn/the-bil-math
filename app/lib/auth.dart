@@ -201,3 +201,31 @@ Future<void> keluar() async {
   adalahAdmin.value = false;
   sudahMasuk.value = false;
 }
+
+/// Null kalau berhasil. Nama disimpan di tabel profil (dibaca admin) dan di
+/// data akun (dibaca aplikasi saat masuk).
+Future<String?> ubahNama(String nama) async {
+  if (!supabaseSiap) {
+    namaGuru = nama;
+    return null;
+  }
+  try {
+    final client = Supabase.instance.client;
+    // single(): gagal kalau tidak ada baris yang berubah.
+    await client
+        .from('profiles')
+        .update({'nama': nama})
+        .eq('id', client.auth.currentUser!.id)
+        .select('id')
+        .single()
+        .timeout(const Duration(seconds: 8));
+    await client.auth
+        .updateUser(UserAttributes(data: {'nama': nama}))
+        .timeout(const Duration(seconds: 8));
+    namaGuru = nama;
+    return null;
+  } catch (e) {
+    debugPrint('$e');
+    return 'Nama belum tersimpan. Periksa internet lalu coba lagi.';
+  }
+}

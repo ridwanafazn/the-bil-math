@@ -2,17 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../auth.dart';
 import '../data.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'input.dart';
 import 'kelas.dart';
-import 'pengaturan.dart';
-import 'persetujuan.dart';
 
 class Beranda extends StatefulWidget {
-  const Beranda({super.key});
+  const Beranda({super.key, required this.onProfil});
+  final VoidCallback onProfil;
 
   @override
   State<Beranda> createState() => _BerandaState();
@@ -30,9 +28,10 @@ class _BerandaState extends State<Beranda> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: ListView(
-        padding: EdgeInsets.zero,
+        // Ruang bawah setinggi navigasi melayang.
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
         children: [
-          _Kepala(onAkun: _buka),
+          _Kepala(onProfil: widget.onProfil),
           const SizedBox(height: 14),
           _Berikutnya(kelas: berikutnya, onIsi: (k) => _buka(InputHarian(k))),
           const JudulSeksi('Jadwal hari ini'),
@@ -95,8 +94,8 @@ class _BerandaState extends State<Beranda> {
 
 /// Bidang biru di atas: identitas, sapaan, dan tiga angka.
 class _Kepala extends StatelessWidget {
-  const _Kepala({required this.onAkun});
-  final Future<void> Function(Widget) onAkun;
+  const _Kepala({required this.onProfil});
+  final VoidCallback onProfil;
 
   @override
   Widget build(BuildContext context) {
@@ -149,18 +148,7 @@ class _Kepala extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const Icon(
-                        LucideIcons.smartphone,
-                        size: 14,
-                        color: C.onPrimarySoft,
-                      ),
-                      const SizedBox(width: 4),
-                      const Text(
-                        'Di HP saja',
-                        style: TextStyle(color: C.onPrimarySoft, fontSize: 11),
-                      ),
-                      const SizedBox(width: 4),
-                      _Akun(namaGuru, onAkun),
+                      _Akun(namaGuru, onProfil),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -226,92 +214,17 @@ class _Kepala extends StatelessWidget {
 class _Akun extends StatelessWidget {
   const _Akun(this.nama, this.onBuka);
   final String nama;
-  final Future<void> Function(Widget) onBuka;
-
-  String get _inisial => nama
-      .split(RegExp(r'[ @.,]+'))
-      .where((k) => k.isNotEmpty)
-      .take(2)
-      .map((k) => k[0])
-      .join()
-      .toUpperCase();
+  final VoidCallback onBuka;
 
   @override
   Widget build(BuildContext context) => IconButton(
-    tooltip: 'Akun',
-    onPressed: () => showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: C.surface,
-      builder: (sheet) {
-        void ke(Widget layar) {
-          Navigator.pop(sheet);
-          onBuka(layar);
-        }
-
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  nama,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  !supabaseSiap
-                      ? 'Mode data contoh'
-                      : adalahAdmin.value
-                      ? 'Admin'
-                      : 'Guru',
-                  style: const TextStyle(color: C.muted, fontSize: 12),
-                ),
-                const SizedBox(height: 16),
-                // Persetujuan butuh server; kop surat bisa dicoba di mode contoh.
-                if (adalahAdmin.value) ...[
-                  TombolAksi(
-                    label: 'Persetujuan akun',
-                    icon: LucideIcons.userCheck,
-                    onPressed: () => ke(const Persetujuan()),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                if (adalahAdmin.value || !supabaseSiap) ...[
-                  TombolAksi(
-                    label: 'Kop surat laporan',
-                    icon: LucideIcons.fileText,
-                    jenis: JenisTombol.garis,
-                    onPressed: () => ke(const KopSurat()),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                TombolAksi(
-                  label: 'Keluar',
-                  icon: LucideIcons.logOut,
-                  jenis: JenisTombol.garis,
-                  style: OutlinedButton.styleFrom(foregroundColor: C.alpha),
-                  onPressed: () {
-                    Navigator.pop(sheet);
-                    keluar();
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    ),
+    tooltip: 'Profil',
+    onPressed: onBuka,
     icon: CircleAvatar(
       radius: 16,
       backgroundColor: C.card,
       child: Text(
-        _inisial,
+        inisial(nama),
         textScaler: TextScaler.noScaling,
         style: const TextStyle(
           color: C.primary,

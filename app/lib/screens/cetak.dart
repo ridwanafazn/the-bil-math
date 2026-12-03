@@ -200,6 +200,7 @@ class _CetakState extends State<Cetak> {
                     periode,
                     cakupan,
                     arsip.toString().hashCode,
+                    namaGuru,
                   )),
                   build: (_) => _pdf(jenis, _sasaran, _siswa),
                   useActions: false,
@@ -228,11 +229,13 @@ class _CetakState extends State<Cetak> {
               : const SizedBox(),
         ),
         Container(
-          decoration: const BoxDecoration(
-            color: C.card,
-            border: Border(top: BorderSide(color: C.line)),
+          // Di atas navigasi melayang, tanpa bidang yang menempel ke tepi.
+          padding: EdgeInsets.fromLTRB(
+            16,
+            8,
+            16,
+            MediaQuery.paddingOf(context).bottom + 10,
           ),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Column(
             children: [
               SizedBox(

@@ -6,7 +6,7 @@ Terakhir diperbarui: 3 Desember 2026
 
 - Fase: **perencanaan selesai, F0 belum dimulai.**
 - Repo berisi dokumen saja (`README.md`, `docs/`) dan `LISENCE` (perlu diganti nama jadi `LICENSE` di T0.1).
-- `app/` berisi prototipe (Beranda, Input harian, Cetak) dengan data contoh, di branch `feat/ui-prototype`. Empat laporan A4 sudah jadi PDF sungguhan yang bisa dipratinjau, dicetak, dan dibagikan, tetapi isinya data contoh, bukan hasil input hari itu.
+- `app/` berisi prototipe (Beranda, Input harian, Cetak) dengan data contoh, di branch `main`. Empat laporan A4 sudah jadi PDF sungguhan yang bisa dipratinjau, dicetak, dan dibagikan, tetapi isinya data contoh, bukan hasil input hari itu.
 - Penyimpanan di HP sudah ada (Drift, `app/lib/db.dart`): kelas dan siswa contoh, isian harian, dan draf bertahan setelah aplikasi ditutup. Belum disinkron ke server.
 - Pendaftaran guru terbuka dengan SMTP Brevo; email konfirmasi sudah sampai (3 Desember 2026). Pengirim Gmail ditulis ulang Brevo menjadi `...@brevosend.com` sampai ada domain sendiri.
 - Daftar memeriksa nama, email, dan kata sandi; masuk sebelum verifikasi diberi tahu dan bisa kirim ulang; admin menyetujui di layar Persetujuan akun. Verifikasi email memakai kode angka yang diketik di aplikasi (tanpa tautan atau deep link). Belum diuji di HP: layar kode dan layar persetujuan.
@@ -16,6 +16,8 @@ Terakhir diperbarui: 3 Desember 2026
 - Tanda "Satu dan Nol" dipakai di ikon Android, splash (animasi rakit), layar akun, beranda, dan kop PDF (3 Desember 2026, menunggu persetujuan). A35 terakhir dipasang mode profile. Riverpod di TRD belum dipakai; state masih `ValueNotifier`. Font Gojek (Maison Neue) berbayar; Penggantinya Figtree (disetujui, sudah terpasang).
 - Fitur dari PRD klien sudah bisa dicoba dengan data dummy (12 kelas, 4 jenjang): data siswa (cari, saring jenjang, biodata, tambah), evaluasi berkala dengan kalimat siap ketuk, pilih tanggal/mapel/materi saat input, kop surat, dan laporan PDF yang membaca data tersebut (rapor: nilai masih contoh). Biodata, evaluasi, dan pengaturan disimpan sebagai JSON di tabel draf (`shortcut:` di `app/lib/db.dart`).
 - Belum ada: kelola guru dan penugasan kelas, saring laporan per rentang tanggal, kirim langsung ke nomor WhatsApp, sinkron ke server.
+- Navigasi bawah melayang (Hari ini, Cetak, Profil). Halaman Profil: semua akun bisa ubah nama (tabel `profiles` dan data akun); email dan kata sandi belum. Keterangan "data di perangkat ini saja" ada di Profil, bukan lagi di kepala beranda.
+- Kerja langsung di `main`, tanpa branch lain (permintaan pemilik proyek, 3 Desember 2026). Urutan tugas lanjutan ada di [ROADMAP](ROADMAP.md#urutan-lanjutan-dari-kondisi-sekarang).
 - Supabase CLI terpasang sebagai dev dependency (`package.json`). Proyek Supabase baru dipakai untuk Auth (`supabase/migrations/0001_skema_awal.sql` sudah dijalankan di proyek cloud: 13 tabel, akun pemilik jadi admin aktif, akses tanpa login ditolak. Aplikasi belum membaca atau menulis tabel itu); Cloudinary belum dibuat.
 
 ## Asal-usul
@@ -71,4 +73,4 @@ Jawaban diperlukan paling lambat sebelum F1 (pengaturan kop) dan F4 (PDF).
 1. Baca [PRD](PRD.md) → [TRD](TRD.md) → [ERD](ERD.md) → [DESIGN](DESIGN.md) (±30 menit).
 2. Buka [FOCUS-PHASE.md](FOCUS-PHASE.md), mulai dari T0.1.
 3. Siapkan: Flutter stabil, Android Studio + emulator API 34+, Docker (untuk `supabase start`), Supabase CLI, akun Cloudinary (cloud name saja dulu).
-4. Buat branch per tugas, PR kecil, update centang di FOCUS-PHASE dan bagian "Status saat ini" di file ini.
+4. Commit langsung di `main` dalam potongan kecil, update centang di FOCUS-PHASE dan bagian "Status saat ini" di file ini.

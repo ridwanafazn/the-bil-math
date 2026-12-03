@@ -55,5 +55,26 @@ void main() {
     await ketuk(find.text('Simpan evaluasi'));
     expect(evaluasi(pertama, periodeContoh)['fokus'], '5');
     expect(tester.takeException(), isNull);
+
+    // Kembali ke akar, lalu ubah nama lewat tab Profil.
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .popUntil((r) => r.isFirst);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Profil'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, 'Guru Pengganti');
+    await ketuk(find.widgetWithText(FilledButton, 'Simpan nama'));
+    expect(namaGuru, 'Guru Pengganti');
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Hari ini'));
+    await tester.pumpAndSettle();
+    // Beranda masih tergulir ke bawah; kembali ke kepala halaman.
+    await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
+    await tester.pumpAndSettle();
+    expect(find.text('Guru Pengganti'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

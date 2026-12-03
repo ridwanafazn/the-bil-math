@@ -1,5 +1,25 @@
 # Roadmap — The Bil Math
 
+## Urutan lanjutan dari kondisi sekarang
+
+Per 3 Desember 2026 prototipe sudah punya hampir semua layar PRD klien, tetapi datanya contoh dan hanya ada di satu perangkat. Urutan yang disarankan:
+
+| No | Tugas | Memenuhi PRD klien |
+|---|---|---|
+| 0 | Jalankan `0002_akun_menunggu.sql`; kumpulkan logo, alamat, nama pimpinan, ambang predikat, daftar kelas, guru, dan mapel | Prasyarat |
+| 1 | Rapor dan rekap kehadiran dihitung dari input harian: predikat, rata-rata kelas, grafik tren, matriks per tanggal, filter mingguan/bulanan/semester/rentang tanggal | §4 laporan 2 dan 3 |
+| 2 | Data induk di server dan layar admin: guru, kelas, mapel, jadwal, penugasan guru | §2B, modul 2 |
+| 3 | Sinkron dua arah (tetap bisa dipakai offline): siswa, sesi, nilai, evaluasi; guru hanya melihat kelasnya | §2, offline persistence |
+| 4 | Pusat cetak lengkap: simpan PDF ke HP, cetak massal satu kelas dengan progres, kirim ke WhatsApp orang tua | §4, empat tombol aksi |
+| 5 | Kop surat dengan logo, tanda tangan, kelola kalimat siap ketuk | §2B, modul 4 |
+| 6 | Ubah email dan kata sandi, lupa kata sandi | Di luar PRD klien |
+| 7 | Notifikasi pengingat | Di luar PRD klien |
+| 8 | Uji lapangan 2–3 guru, kunci tanda tangan rilis, APK rilis | Rilis |
+
+Fase F0–F6 di bawah adalah rincian aslinya; tabel ini yang menentukan urutan kerja.
+
+## Fase
+
 Fase berurutan. Satu fase selesai kalau semua poin "Selesai jika" terpenuhi, bukan kalau waktunya habis. Perkiraan durasi untuk satu developer yang dibantu agen.
 
 Fase aktif: **F0** → rincian tugas di [FOCUS-PHASE.md](FOCUS-PHASE.md).

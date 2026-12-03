@@ -1,6 +1,4 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -8,10 +6,12 @@ import 'auth.dart';
 import 'db.dart';
 import 'screens/beranda.dart';
 import 'screens/cetak.dart';
-import 'screens/menunggu.dart';
 import 'screens/login.dart';
+import 'screens/menunggu.dart';
+import 'screens/profil.dart';
 import 'screens/splash.dart';
 import 'theme.dart';
+import 'ui.dart';
 
 void main() => runApp(const App());
 
@@ -101,33 +101,23 @@ class _ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    // Isi halaman terlihat di sekeliling navigasi yang melayang.
+    extendBody: true,
     body: IndexedStack(
       index: tab,
       children: [
-        const Beranda(),
+        Beranda(onProfil: () => setState(() => tab = 2)),
         Cetak(aktif: tab == 1),
+        const Profil(),
       ],
     ),
-    bottomNavigationBar: CupertinoTabBar(
-      currentIndex: tab,
-      onTap: (i) {
-        HapticFeedback.selectionClick();
-        setState(() => tab = i);
-      },
-      height: 52,
-      backgroundColor: C.card,
-      activeColor: C.primary,
-      inactiveColor: C.muted,
-      border: const Border(top: BorderSide(color: C.line)),
-      items: const [
-        BottomNavigationBarItem(
-          icon: Icon(LucideIcons.calendarCheck),
-          label: 'Hari ini',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(LucideIcons.printer),
-          label: 'Cetak',
-        ),
+    bottomNavigationBar: NavMelayang(
+      terpilih: tab,
+      onPilih: (i) => setState(() => tab = i),
+      isi: const [
+        (LucideIcons.calendarCheck, 'Hari ini'),
+        (LucideIcons.printer, 'Cetak'),
+        (LucideIcons.userRound, 'Profil'),
       ],
     ),
   );

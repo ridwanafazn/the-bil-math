@@ -65,7 +65,7 @@ Ukuran huruf sistem diikuti sampai 1.3×. Angka memakai `FontFeature.tabularFigu
 
 ## 4. Bentuk dan kedalaman
 
-Pola iOS dipakai di Android: judul besar, daftar berkelompok, segmented control geser, tab bar bawah.
+Pola iOS dipakai di Android: judul besar, daftar berkelompok, segmented control geser, navigasi bawah melayang.
 
 - Jarak kelipatan 4. Tepi layar 16–20.
 - Radius: tombol dan kolom isian akun berbentuk pil penuh, keypad 12, kolom catatan 14, kelompok daftar 14, kartu beranda 16, lembar layar akun 28.
@@ -133,7 +133,7 @@ Tombol terkunci selama PDF dibuat. Kalau gagal: "PDF tidak bisa dibuka. Coba lag
 
 ## 7. Navigasi
 
-Tab bar gaya iOS di bawah. Prototipe: **Hari ini** dan **Cetak**. Versi penuh menambah **Siswa** dan **Akun**. Input harian dibuka sebagai layar penuh di atasnya dan tombol Kembali Android berfungsi biasa.
+Navigasi bawah **melayang**: kapsul putih berjarak dari tepi kiri, kanan, dan bawah, dengan bayangan lembut. Tab terpilih melebar menampilkan ikon dan nama; lainnya ikon saja. Prototipe: **Hari ini**, **Cetak**, **Profil**. Data siswa dibuka dari beranda. Input harian dibuka sebagai layar penuh di atasnya dan tombol Kembali Android berfungsi biasa.
 
 ## 8. Tata letak PDF (A4, margin 15 mm)
 
