@@ -25,9 +25,9 @@ Aturan main:
 **Cek:** `flutter analyze` bersih, `flutter run` tampil layar kosong di emulator.
 
 ### T0.3 Tema
-- [ ] `app/lib/app/theme/tokens.dart`: warna, radius, spasi, bayangan, durasi dari [DESIGN §2–5](DESIGN.md#2-warna--hijau-papan-tulis).
-- [ ] `text.dart`: gaya teks dengan Plus Jakarta Sans (TTF di `assets/fonts`, lisensi OFL disertakan).
-- [ ] `theme.dart`: `ThemeData` Material 3 yang mematikan efek bawaan yang tidak sesuai (splash ripple diganti highlight halus, tanpa tint elevasi Material 3).
+- [ ] `app/lib/app/theme/tokens.dart`: warna, radius, spasi, bayangan, durasi dari [DESIGN §2–5](DESIGN.md#2-warna).
+- [ ] `text.dart`: skala teks dengan Figtree sesuai [DESIGN §3](DESIGN.md#3-tipografi). Mulai dari `app/lib/theme.dart` milik prototipe.
+- [ ] `theme.dart`: `ThemeData` Material 3 yang mematikan efek bawaan yang tidak sesuai (tanpa riak, transisi iOS, tanpa tint elevasi Material 3).
 - [ ] Halaman katalog debug (`/dev/katalog`) menampilkan semua token dan komponen.
 
 **Cek:** screenshot katalog cocok dengan DESIGN; tidak ada warna hardcode di luar `tokens.dart` (`grep -r "Color(0x" lib/ | grep -v tokens.dart` kosong).
@@ -38,7 +38,11 @@ Aturan main:
 
 **Cek:** `flutter test` hijau; katalog menampilkan semua komponen.
 
+> Sudah dikerjakan di luar urutan: database lokal Drift untuk Input Harian (`app/lib/db.dart`: `kelas`, `siswa`, `sesi`, `sesi_siswa`, `draft_sesi`). Kolom sinkron, `outbox`, dan `sync_cursor` menyusul di tahap sinkron (naikkan `schemaVersion`).
+
 ### T0.5 Supabase lokal + migrasi
+Sebagian sudah: `supabase/migrations/0001_skema_awal.sql` menggabungkan enum, tabel, `server_seq`, NIS, dan RLS (pengganti `0001`-`0004` di bawah), diuji lewat `bash supabase/uji/jalankan.sh` tanpa Docker. Belum: tabel antrean sinkron, `seed.sql`, pgTAP.
+
 - [ ] `supabase init`, `supabase start` (Docker).
 - [ ] `supabase/migrations/0001_enums.sql`: `peran`, `jenjang`, `peran_kelas`, `jk`, `status_siswa`, `hadir`, `jenis_periode`, `kolom_tag`.
 - [ ] `0002_tables.sql`: semua tabel di [ERD](ERD.md) + kolom standar + constraint + index.
@@ -64,7 +68,7 @@ Aturan main:
 
 ### T0.8 Login
 - [ ] Bootstrap Supabase dari `--dart-define-from-file`.
-- [ ] Layar Login sesuai wireframe [DESIGN §7](DESIGN.md#login), pesan error dalam Bahasa Indonesia.
+- [ ] Layar Login (email, kata sandi, tombol Masuk, "Lupa sandi? Hubungi admin."), pesan error dalam Bahasa Indonesia.
 - [ ] `go_router` redirect: belum login → `/login`; admin/guru → `/beranda`.
 - [ ] Layar Akun: nama, peran, tombol Keluar (menolak kalau outbox tidak kosong).
 

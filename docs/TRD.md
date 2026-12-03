@@ -49,8 +49,9 @@ Prinsip utama: **UI hanya membaca dan menulis Drift.** Tidak ada layar yang menu
 | Bagikan | `share_plus`, `url_launcher`, `android_intent_plus` | Share sheet, `wa.me`, intent WhatsApp |
 | Notifikasi | `flutter_local_notifications`, `timezone`, `flutter_timezone` | Jadwal inexact |
 | Gambar | `image_picker` (photo picker), `http` | Upload ke Cloudinary |
-| Ikon | `lucide_icons_flutter` | Stroke 2, sama seperti Aletheia |
-| Font | Plus Jakarta Sans (TTF dibundel di `assets/fonts`) | Jangan `google_fonts` runtime: harus jalan offline |
+| Ikon | `lucide_icons_flutter` | Ikon garis sederhana |
+| Font | Figtree (TTF, dibundel) | Pengganti gratis huruf Gojek; dipakai UI dan PDF |
+| Pratinjau pengembangan | Flutter web | Tanpa emulator. Hanya untuk melihat UI; rilis tetap Android. Fitur native (notifikasi, simpan ke Download, intent WhatsApp) harus diuji di HP asli |
 | ID | `uuid` (v7) | Bisa diurutkan, dibuat di HP |
 
 Versi paket dikunci di `pubspec.lock` saat F0. Hindari paket yang tidak aktif dirawat lebih dari setahun.
@@ -72,7 +73,7 @@ the-bil-math/
 │  │  │  ├─ notif/              # scheduler.dart, channels.dart
 │  │  │  ├─ files/              # cloudinary_uploader.dart, asset_cache.dart, saver.dart
 │  │  │  └─ util/               # predikat.dart, phone.dart, date_id.dart
-│  │  ├─ ui/                    # komponen bersama (AttendanceSegment, ScoreField, ...)
+│  │  ├─ ui/                    # komponen bersama (panel input, baris siswa, ...)
 │  │  └─ features/
 │  │     ├─ auth/  beranda/  siswa/  input_harian/
 │  │     ├─ evaluasi/  cetak/  pengaturan/  admin/
@@ -180,7 +181,9 @@ Trigger `before insert` pada `siswa`: kalau `nis` kosong, isi `TBM-<tahun tgl_ma
 - Satu builder per laporan di `core/pdf/`: `buku_induk`, `rekap_kehadiran`, `rapor_nilai`, `laporan_perkembangan`. Semua memakai komponen bersama `Kop`, `IdentitasSiswa`, `TandaTangan`, `Footer` (nomor halaman + "Dicetak dari aplikasi The Bil Math, <tanggal>").
 - Data disiapkan dulu di isolate utama (query Drift → objek polos), lalu `Isolate.run` membangun byte PDF. Font dan gambar dikirim sebagai `Uint8List`.
 - Grafik tren nilai: `pw.Chart` dengan `LineDataSet`, maks. 12 titik (rata-rata per minggu/bulan).
-- Ukuran A4, margin 15 mm, font Plus Jakarta Sans tertanam, warna hanya hijau primary + abu (aman dicetak hitam putih).
+- Figtree (400 dan 700) ditanam di PDF dari `assets/fonts`. Hanya huruf Latin: huruf di luar itu (misalnya Arab) tidak tercetak.
+- Pratinjau, cetak, dan bagikan lewat `printing` (`PdfPreview`, `layoutPdf`, `sharePdf`).
+- Ukuran A4, margin 15 mm, warna hanya biru primary + abu (aman dicetak hitam putih).
 - **Cetak satu kelas**: `BatchRunner` memproses siswa satu per satu, mengirim progres lewat stream, bisa dibatalkan, menulis tiap file lalu membuat file gabungan. Selesai di latar belakang → notifikasi.
 - Nama file: `Rapor_<NamaSiswa>_<Periode>.pdf`, contoh `Rapor_Siti-Aisyah_2026-11.pdf`.
 - Simpan ke `Download/TheBilMath/<Kelas>/<Periode>/` lewat MediaStore. Android 8–9: perlu `WRITE_EXTERNAL_STORAGE` (dibatasi `maxSdkVersion=28`).
@@ -244,7 +247,7 @@ Tidak meminta kamera, kontak, lokasi, atau exact alarm. Foto memakai Android Pho
 | Repository + Drift | Drift in-memory | Tulis selalu menambah outbox, soft delete, query siswa per kelas |
 | Sync engine | Fake `RemoteApi` | Push/pull, retry, id remap sesi, baris tertunda tidak tertimpa pull |
 | SQL / RLS | pgTAP (`supabase test db`) | Guru A tidak bisa baca siswa kelas guru B; batas 7 hari; NIS |
-| Widget | `flutter test` | AttendanceSegment, ScoreField pindah fokus, BottomSaveBar menghitung benar |
+| Widget | `flutter test` | Keypad pindah otomatis, kehadiran mengosongkan nilai, ringkasan menghitung benar |
 | PDF | Golden raster (`printing` → PNG) | Tata letak 4 laporan tidak bergeser |
 | Integrasi | `integration_test` di emulator | Login → input kelas offline → online → data ada di server |
 | Lapangan | 2–3 guru, 1 minggu | Target waktu < 2 menit, PDF dicetak di printer bimbel |

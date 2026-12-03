@@ -166,7 +166,8 @@ Diagram tidak mengulang kolom ini supaya mudah dibaca.
 ## Kamus data dan aturan
 
 ### profiles
-- Dibuat oleh Edge Function `create_guru`, tidak lewat outbox.
+- Dibuat trigger saat akun Auth dibuat (dari dashboard, atau nanti Edge Function `create_guru`), tidak lewat outbox.
+- Akun baru: peran `guru`, `aktif = false`. Semua kebijakan RLS mensyaratkan akun aktif. Peran tidak pernah dibaca dari metadata pengguna.
 - `ttd_url` dipakai di kolom tanda tangan guru/wali kelas pada rapor.
 
 ### kelas
@@ -257,3 +258,5 @@ Fungsi bantu: `is_admin()` dan `kelas_saya()` (kelas dari `kelas_guru` untuk `au
 | `change_log` | semua | `kelas_id in kelas_saya()` atau `kelas_id is null` | — |
 
 Hapus (`deleted_at`) mengikuti hak update. Tidak ada `delete` fisik dari aplikasi.
+
+Tambahan di [migrasi](../supabase/migrations/0001_skema_awal.sql): `updated_by` diisi server dari akun yang login; guru hanya bisa menambah sesi dan evaluasi atas namanya sendiri; sesi yang lebih dari 7 hari tidak bisa diubah guru (supaya batas nilai tidak diakali dengan memajukan tanggal).

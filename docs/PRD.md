@@ -85,8 +85,8 @@ Alur: pilih kelas (atau ketuk dari jadwal) → tanggal (bawaan hari ini) → map
 
 Setiap baris siswa berisi:
 1. Nama (dan foto kecil kalau ada).
-2. Kehadiran **H / I / S / A**, bawaannya **H**.
-3. Nilai 0–100, **boleh kosong** kalau hari itu tidak ada latihan. Keyboard angka; tombol Enter pindah ke siswa berikutnya.
+2. Kehadiran **H / I / S / A**, bawaannya **H**, diubah dari panel bawah.
+3. Nilai 0–100, **boleh kosong** kalau hari itu tidak ada latihan. Diketik di keypad panel bawah; pindah otomatis ke siswa berikutnya.
 4. Ikon catatan untuk kejadian khusus (teks pendek, maks. 200 karakter).
 
 Bantuan cepat di atas daftar: "Semua hadir", "Isi nilai sama untuk semua", urutkan A–Z / NIS.

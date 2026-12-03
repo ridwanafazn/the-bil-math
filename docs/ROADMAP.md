@@ -46,7 +46,7 @@ Fase aktif: **F0** → rincian tugas di [FOCUS-PHASE.md](FOCUS-PHASE.md).
 **Tujuan:** guru mencatat satu kelas dalam kurang dari 2 menit.
 
 - Beranda: jadwal hari ini (dari `jadwal`), status sudah/belum diisi, pintasan jenjang, ringkasan.
-- Layar Input Harian lengkap: pilih kelas/tanggal/mapel/materi, StudentRow, AttendanceSegment, ScoreField, catatan, "Semua hadir", "Nilai sama", BottomSaveBar.
+- Layar Input Harian lengkap: pilih kelas/tanggal/mapel/materi, baris siswa, panel kehadiran + keypad, catatan, "Nilai sama".
 - Draf otomatis, peringatan keluar, gabung sesi milik guru lain (id remap), batas ubah 7 hari.
 - Riwayat pertemuan per kelas.
 
@@ -67,7 +67,7 @@ Fase aktif: **F0** → rincian tugas di [FOCUS-PHASE.md](FOCUS-PHASE.md).
 
 **Tujuan:** semua laporan di PRD bisa dicetak dan dikirim.
 
-- Komponen PDF bersama (kop, identitas, tanda tangan, footer) + font tertanam.
+- Komponen PDF bersama (kop, identitas, tanda tangan, footer) + font TTF tertanam. Tata letak awal sudah ada di prototipe (`app/lib/pdf/laporan.dart`).
 - Rapor nilai (dengan rata-rata kelas, predikat, grafik tren), laporan perkembangan, rekap kehadiran (per kelas + per siswa), buku induk (landscape).
 - Pratinjau, cetak (Android Print), simpan ke Download, cetak satu kelas di isolate dengan progres dan batal, file gabungan.
 - Kirim ke WhatsApp (intent → share sheet), tombol "Buka chat".

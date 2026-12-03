@@ -44,6 +44,110 @@ env/        konfigurasi per lingkungan (hanya example.json yang di-commit)
 docs/       dokumen di atas
 ```
 
+## Melihat prototipe (tanpa emulator)
+
+```powershell
+cd app; flutter run -d chrome
+```
+
+Isian absensi dan nilai disimpan di browser (atau di HP). Setelah mengubah tabel di `app/lib/db.dart`, buat ulang kodenya:
+
+```powershell
+cd app; dart run build_runner build
+```
+
+Untuk web, `app/web/sqlite3.wasm` dan `app/web/drift_worker.js` disalin dari paket `drift`. Salin ulang kalau versi `drift` dinaikkan.
+
+## Menyambungkan login Supabase
+
+Tanpa langkah ini aplikasi berjalan dalam mode data contoh.
+
+1. Buat proyek di [supabase.com](https://supabase.com/dashboard).
+2. Di Authentication, biarkan "Allow new users to sign up" mati sampai tabel database terpasang, lalu tambahkan akun pertama lewat Users → Add user.
+3. Isi nama guru lewat SQL Editor (ganti emailnya):
+
+```sql
+update auth.users
+set raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb)
+  || '{"nama": "Fahmi Abdul Mughni S.Pd, M.Pd."}'::jsonb
+where email = 'guru@contoh.com';
+```
+
+4. Salin berkas contoh, lalu isi Project URL dan anon (publishable) key. Jangan pakai service role key.
+
+```powershell
+Copy-Item env/example.json env/dev.json
+```
+
+5. Jalankan:
+
+```powershell
+cd app; flutter run -d chrome --dart-define-from-file=../env/dev.json
+```
+
+## Pendaftaran guru
+
+Guru bisa mendaftar sendiri dari layar masuk. Akun baru belum bisa membaca data apa pun sampai diaktifkan.
+
+1. Pasang tabel database dulu (bagian berikutnya). Baru setelah itu nyalakan "Allow new users to sign up" di Authentication.
+2. Biarkan "Confirm email" menyala, dan isi Authentication → Emails → SMTP Settings dengan server surat Anda. Pengirim bawaan Supabase sangat dibatasi dan hanya untuk uji coba.
+3. Authentication → Emails → Templates → **Confirm signup**: subject `Kode verifikasi The Bil Math`, isi pesan dari [`supabase/templates/konfirmasi.html`](supabase/templates/konfirmasi.html). Templat bawaan berisi tautan, bukan kode, jadi wajib diganti.
+4. Authentication → Sign In / Providers → Email: panjang minimal kata sandi 8, syarat karakter "letters and digits", panjang kode email (Email OTP length) 6. Syarat simbol hanya diperiksa aplikasi, karena pilihan Supabase yang memuat simbol juga mewajibkan huruf besar dan kecil.
+5. Admin menyetujui akun di aplikasi: ketuk avatar di Beranda → **Persetujuan akun**. Tombol Setujui baru aktif setelah email pendaftar terverifikasi. Butuh migrasi `0002` (bagian berikutnya).
+
+Alur pendaftar: daftar di aplikasi → buka email di perangkat mana pun → ketik kodenya di aplikasi → menunggu admin. Kalau aplikasi keburu ditutup, masuk lagi lalu ketuk **Masukkan kode verifikasi**.
+
+Aturan kata sandi di aplikasi: minimal 8 karakter, berisi huruf, angka, dan simbol (`app/lib/validasi.dart`).
+
+### Pengirim email lewat Brevo
+
+Aplikasi tidak butuh variabel `env` tambahan: kredensial SMTP disimpan di Supabase, bukan di aplikasi.
+
+1. Di Brevo, tambahkan dan verifikasi domain (DKIM dan DMARC di DNS), lalu buat sender, mis. `no-reply@domainanda`.
+2. Brevo → SMTP & API → SMTP: catat login SMTP dan buat **SMTP key** (bukan API key).
+3. Supabase → Authentication → Emails → SMTP Settings, nyalakan custom SMTP:
+
+| Kolom | Isi |
+|---|---|
+| Sender email | alamat sender yang sudah diverifikasi |
+| Sender name | The Bil Math |
+| Host | `smtp-relay.brevo.com` |
+| Port | `587` |
+| Username | login SMTP dari Brevo |
+| Password | SMTP key |
+
+## Memasang tabel database
+
+Lakukan setelah login tersambung.
+
+1. Di dashboard Supabase buka SQL Editor, tempel seluruh isi [`supabase/migrations/0001_skema_awal.sql`](supabase/migrations/0001_skema_awal.sql), lalu Run. Cukup sekali. Salin berkas ke clipboard:
+
+```powershell
+Get-Content supabase/migrations/0001_skema_awal.sql -Raw -Encoding utf8 | Set-Clipboard
+```
+
+2. Jadikan akun Anda admin yang aktif (ganti emailnya):
+
+```sql
+update public.profiles
+set peran = 'admin', aktif = true
+where id = (select id from auth.users where email = 'guru@contoh.com');
+```
+
+Akun baru selalu belum aktif dan tidak bisa membaca data apa pun sampai `aktif = true`.
+
+3. Jalankan [`supabase/migrations/0002_akun_menunggu.sql`](supabase/migrations/0002_akun_menunggu.sql) dengan cara yang sama (dipakai layar Persetujuan akun):
+
+```powershell
+Get-Content supabase/migrations/0002_akun_menunggu.sql -Raw -Encoding utf8 | Set-Clipboard
+```
+
+Folder `supabase/uji/` hanya untuk uji di komputer (butuh `initdb`, `pg_ctl`, `psql` di PATH). Jangan dijalankan di Supabase.
+
+```powershell
+bash supabase/uji/jalankan.sh
+```
+
 ## Menjalankan (setelah F0)
 
 Kebutuhan: Flutter stabil, Android Studio + emulator, Docker, [Supabase CLI](https://supabase.com/docs/guides/cli).

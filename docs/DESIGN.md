@@ -1,284 +1,139 @@
 # Design — The Bil Math
 
-Dasar: [PRD](PRD.md) · Referensi gaya: Aletheia (karya sendiri) — Plus Jakarta Sans, ikon Lucide stroke 2, radius 10, warna solid.
+Dasar: [PRD](PRD.md) · Sumber kebenaran visual: prototipe di `app/` (`app/lib/theme.dart`). Dari Aletheia diambil huruf, palet, dan gaya ikonnya; tata letaknya dibuat untuk HP.
 
 ## 1. Prinsip
 
-1. **Satu tangan, satu menit.** Guru sering mengisi sambil berdiri di depan kelas. Aksi utama ada di sepertiga bawah layar, target sentuh minimal 48 dp.
-2. **Sekali lihat paham.** Setiap layar punya satu tugas. Angka penting (jumlah hadir, nilai) lebih besar dari label.
-3. **Tenang, bukan ramai.** Warna dipakai untuk arti (kehadiran, status), bukan hiasan. Satu warna utama per layar.
-4. **Selalu jujur soal data.** Status sinkron selalu terlihat. Tidak ada spinner tanpa keterangan.
-5. **Bahasa guru, bukan bahasa sistem.** "Simpan semua", bukan "Submit". "Belum terkirim", bukan "Pending sync".
+**Daftar kelas adalah aplikasinya.** Semua yang lain melayani satu daftar nama yang harus selesai diisi cepat.
 
-## 2. Warna — Hijau Papan Tulis
+1. **Satu tangan, di bawah.** Kehadiran, angka, dan simpan ada di panel bawah. Jempol tidak perlu naik.
+2. **Yang tidak biasa yang menonjol.** Hadir adalah bawaan dan tidak diberi tanda. Izin, sakit, alpha muncul sebagai pil berwarna.
+3. **Satu aksi berikutnya.** Beranda menunjukkan kelas yang perlu diisi sekarang dengan satu tombol.
+4. **Selalu jujur soal data.** Status sinkron selalu terlihat.
+5. **Bahasa guru.** "Simpan semua", bukan "Submit".
+
+## 2. Warna
+
+Palet dingin yang mengikuti Aletheia, atas permintaan pemilik proyek (menggantikan Hijau Papan Tulis).
 
 | Token | Hex | Pakai untuk |
 |---|---|---|
-| `primary` | `#1F6B53` | Tombol utama, tab aktif, tautan, H terpilih |
-| `primaryTint` | `#E7F1EC` | Latar chip terpilih, baris disorot, badge "Tersinkron" |
-| `primaryPressed` | `#185842` | Keadaan ditekan |
-| `ink` | `#14201B` | Teks utama, ikon utama |
-| `muted` | `#5B6B64` | Teks sekunder, label, placeholder |
-| `surface` | `#F7F7F3` | Latar halaman (warna kertas) |
+| `primary` | `#2F4BD8` | Tombol utama, tab aktif, kartu "kelas berikutnya", splash |
+| `primaryDeep` | `#233BB8` | Teks tombol di atas bidang biru |
+| `tint` | `#EEF1FF` | Baris aktif, tombol sekunder, avatar |
+| `onPrimarySoft` | `#DDE3FF` | Teks sekunder di atas `primary` |
+| `ink` | `#101828` | Teks utama |
+| `muted` | `#5B657A` | Teks sekunder |
+| `surface` | `#F6F8FC` | Latar halaman |
+| `fill` | `#EEF2F7` | Alas segmented control, pil "Belum diisi" |
 | `card` | `#FFFFFF` | Kartu, sheet, input |
-| `line` | `#E3E6E0` | Garis 1 px, pembatas daftar |
-| `accent` | `#F2B53A` | Kuning kapur: badge pengingat, penanda "belum diisi". Jarang dipakai |
-| `danger` | `#D14343` | Hapus, error, A (Alpha) |
+| `line` | `#E3E8F0` | Garis kelompok daftar |
+| `border` | `#CFD6E2` | Garis input dan tombol bergaris |
 
-Kehadiran:
+Kehadiran, semuanya teks putih saat terpilih:
 
-| Status | Warna | Saat terpilih | Teks di latar putih |
-|---|---|---|---|
-| H Hadir | `#1F6B53` | latar warna, teks putih | `#1F6B53` |
-| I Izin | `#2F6FDE` | latar warna, teks putih | `#2F6FDE` |
-| S Sakit | `#D99413` | latar warna, **teks `ink`** | `#9A6408` |
-| A Alpha | `#D14343` | latar warna, teks putih | `#D14343` |
+| Status | Warna |
+|---|---|
+| H Hadir | `#087A6E` |
+| I Izin | `#6941C6` |
+| S Sakit | `#B54708` |
+| A Alpha | `#B42318` |
 
-### Kontras (WCAG, dihitung)
+Biru hanya untuk aksi, jadi Izin tidak memakai biru. Sakit satu-satunya warna hangat, dipertahankan supaya mudah dibedakan.
 
-| Pasangan | Rasio | Lulus AA (4.5) |
-|---|---|---|
-| ink di surface | 15.62 | ya |
-| ink di card | 16.77 | ya |
-| muted di surface | 5.24 | ya |
-| muted di card | 5.63 | ya |
-| putih di primary | 6.39 | ya |
-| primary di primaryTint | 5.54 | ya |
-| ink di accent | 9.14 | ya |
-| putih di I `#2F6FDE` | 4.72 | ya |
-| putih di A `#D14343` | 4.57 | ya |
-| ink di S `#D99413` | 6.55 | ya |
-| putih di S `#D99413` | 2.56 | **tidak** → pakai teks `ink` |
-| `#9A6408` di card | 5.00 | ya |
-
-`line` (1.26) hanya untuk garis dekoratif, tidak pernah sebagai satu-satunya penanda batas input. Input memakai border `#C9CEC6` saat diam dan `primary` 1.5 px saat fokus.
-
-Warna di PDF: hanya `primary`, `ink`, `muted`, `line`. Aman dicetak hitam putih.
+Warna di PDF: `primary`, `ink`, `muted`, `border`, `tint`.
 
 Mode gelap: belum di v1.
 
+**Ikon aplikasi** "Satu dan Nol": huruf b dari angka 1 (garis, tinta `#101828`) dan 0 (cincin, indigo `#2F4BD8`) di latar terang `#F4F6FC`. Bentuknya didefinisikan di [`ikon/buat_ikon.py`](ikon/buat_ikon.py); jalankan ulang setelah mengubahnya.
+
 ## 3. Tipografi
 
-Plus Jakarta Sans, dibundel di aplikasi (400, 500, 600, 700). Angka memakai `FontFeature.tabularFigures()` supaya kolom nilai rata.
+**Figtree** (lisensi OFL), dipilih sebagai pengganti terdekat huruf Gojek (Maison Neue, berbayar). Berkas TTF 400–800 dibundel di `app/assets/fonts` bersama teks lisensinya, dipakai di UI dan ditanam di PDF.
 
-| Gaya | Ukuran / tinggi baris | Berat | Spasi huruf | Contoh |
-|---|---|---|---|---|
-| `display` | 28 / 34 | 700 | -0.5 | Angka besar di ringkasan |
-| `title` | 20 / 26 | 700 | -0.3 | Judul layar |
-| `heading` | 17 / 22 | 600 | -0.2 | Judul kartu, nama kelas |
-| `body` | 15 / 22 | 400 | 0 | Isi, nama siswa |
-| `label` | 13 / 18 | 600 | 0 | Tombol, chip, header kolom |
-| `caption` | 12 / 16 | 500 | 0.1 | Keterangan, waktu sinkron |
-| `overline` | 11 / 14 | 700 | 0.8, huruf besar | Penanda seksi ("JADWAL HARI INI") |
+| Pakai | Ukuran | Berat |
+|---|---|---|
+| Judul besar halaman | 24 | 600 |
+| Nama bimbel di login dan splash | 20–24 | 700 |
+| Nama kelas di kartu beranda | 20 | 600 |
+| Angka keypad | 20 | 400 |
+| Kotak nilai, judul seksi | 17 | 600 |
+| Nama siswa, baris daftar | 14 | 500, aktif 600 |
+| Keterangan | 11–12 | 400 |
 
-Ikuti ukuran huruf sistem sampai 1.3×. Di atas itu, batasi di 1.3× supaya tabel input tetap muat.
+Ukuran huruf sistem diikuti sampai 1.3×. Angka memakai `FontFeature.tabularFigures()`.
 
-## 4. Ruang, bentuk, kedalaman
+## 4. Bentuk dan kedalaman
 
-- **Grid 4.** Jarak yang dipakai: 4, 8, 12, 16, 20, 24, 32. Tepi layar 16. Jarak antar kartu 12.
-- **Radius:** 10 untuk tombol, input, chip, kartu kecil. 14 untuk kartu besar dan bottom sheet (atas saja). 999 untuk segmen kehadiran dan avatar.
-- **Kedalaman** lewat bayangan tipis, tanpa gradient:
-  - `elev1` (kartu): `0 1 2 rgba(20,32,27,.06)`, `0 1 1 rgba(20,32,27,.04)`
-  - `elev2` (bilah simpan, sheet, menu): `0 8 24 rgba(20,32,27,.08)`, `0 2 6 rgba(20,32,27,.05)`
-  - Kartu di atas `surface` juga diberi border `line` 1 px. Bayangan tidak pernah lebih gelap dari ini.
-- **Ikon:** Lucide, stroke 2, ukuran 20 (dalam daftar) atau 24 (navigasi). Selalu warna `ink` atau `muted`, kecuali ikon status.
+Pola iOS dipakai di Android: judul besar, daftar berkelompok, segmented control geser, tab bar bawah.
+
+- Jarak kelipatan 4. Tepi layar 16–20.
+- Radius: tombol dan kolom isian akun berbentuk pil penuh, keypad 12, kolom catatan 14, kelompok daftar 14, kartu beranda 16, lembar layar akun 28.
+- Daftar sejenis disatukan dalam satu bidang putih dengan pembatas menjorok 16, bukan kartu per baris.
+- Bayangan hanya untuk: panel input bawah, tombol keypad (1), kartu beranda, dan lembar pratinjau A4.
+- Setiap sentuhan terlihat: riak halus, tombol mengecil ke 96%, getar ringan, dan putaran di tombol selama prosesnya berjalan (`TombolAksi` di `app/lib/ui.dart`).
+- Ikon: Lucide (`lucide_icons_flutter`), 18–24 dp.
+- Komponen: `CupertinoSlidingSegmentedControl`, `CupertinoTabBar`, `CupertinoActivityIndicator`; tombol, bottom sheet, dan snackbar tetap dari Flutter Material dengan tema di atas.
 
 ## 5. Gerak
+
+Sasaran untuk versi penuh. Prototipe baru menerapkan sorot baris aktif, gulir otomatis, segmented control geser, gulir memantul ala iOS, dan transisi halaman iOS; kehadiran dipilih lewat empat tombol di panel bawah, bukan pil di tiap baris.
 
 | Kejadian | Durasi | Kurva |
 |---|---|---|
 | Umpan balik tekan (skala 0.98, warna pressed) | 100 ms | `easeOut` |
 | Pindah pilihan H/I/S/A (pil bergeser) | 180 ms | `easeOutCubic` |
 | Perubahan status, angka ringkasan berganti | 200 ms | `easeOutCubic` |
-| Pindah layar (geser 24 px + pudar, *shared axis*) | 280 ms | `easeOutCubic` masuk, `easeInCubic` keluar |
+| Pindah layar | bawaan `CupertinoPageTransitionsBuilder` | geser dari kanan |
 | Bottom sheet naik | 280 ms | `easeOutCubic` |
 | Tombol "Simpan semua" → centang | 250 ms, centang tampil 1 detik | `easeOutCubic` |
 
 Aturan:
-- Tanpa pantulan (*bounce*), tanpa animasi berantai setiap kali daftar dimuat.
+- Pantulan hanya pada gulir daftar (fisika iOS). Elemen lain tidak memantul. Tanpa animasi berantai setiap kali daftar dimuat.
 - Getar ringan (`HapticFeedback.selectionClick`) saat mengetuk kehadiran dan saat simpan berhasil.
 - Kalau sistem meminta animasi dikurangi (`MediaQuery.disableAnimations`), semua durasi jadi 0 kecuali pudar 100 ms.
 - Target 60 fps di HP RAM 3 GB. Daftar siswa memakai `ListView.builder`, tidak ada blur atau bayangan di setiap baris.
 
 ## 6. Komponen
 
-### AttendanceSegment
-Empat pil kecil `H I S A` berjajar, total lebar ±168 dp, tinggi 36 dp (area sentuh 48 dp). Pil terpilih terisi warna status; yang lain teks `muted` di latar `surface`. Ketuk pil yang sudah terpilih tidak mengubah apa-apa. Pembaca layar: "Kehadiran Siti Aisyah: Hadir".
+### Baris siswa
+Tinggi 48 dp: nomor, nama, ikon catatan bila ada, lalu kotak nilai **atau** pil status (hanya kalau bukan Hadir). Baris aktif berlatar `primaryTint`, kotak nilainya bergaris `primary`.
 
-### ScoreField
-Lebar 64 dp, angka rata tengah, `display` kecil (20/24, 600, tabular). Keyboard angka, maks. 3 digit, nilai > 100 ditolak dengan getar dan border `danger`. Enter pindah ke ScoreField siswa berikutnya yang hadir. Nonaktif (abu, garis putus) kalau kehadiran bukan H.
+### Panel input (komponen utama)
+Menempel di bawah, tidak memakai keyboard sistem.
+1. Hadir · Izin · Sakit · Alpha untuk siswa aktif, plus tombol catatan. Memilih selain Hadir mengosongkan nilai dan pindah ke siswa berikutnya.
+2. Keypad 3×4: angka, hapus, lanjut. Tinggi tombol 44 dp. Tampilan sengaja ramping atas permintaan pemilik (3 Desember 2026).
+3. Ringkasan jumlah dan tombol **Simpan semua**.
 
-### StudentRow
-```
-┌───────────────────────────────────────────────────────────┐
-│ (SA)  Siti Aisyah               [H][I][S][A]   [ 85 ]  ✎ │
-│       TBM-2026-0042                                       │
-└───────────────────────────────────────────────────────────┘
-```
-Tinggi 64 dp. Ikon catatan (Lucide `sticky-note`) berubah jadi terisi `primary` kalau ada catatan.
+Aturan pindah otomatis: setelah dua digit, kecuali "10" (menunggu kemungkinan 100); setelah tiga digit. Nilai di atas 100 tidak bisa terbentuk. Nilai satu digit diakhiri dengan tombol lanjut. Daftar bergulir sendiri sehingga baris sebelumnya tetap terlihat untuk dicek.
 
-### BottomSaveBar
-Menempel di bawah, `card` + `elev2`. Kiri: ringkasan "27 H · 2 I · 0 S · 1 A · 25 bernilai" (`caption`, angka `label`). Kanan: tombol utama "Simpan semua" tinggi 48. Saat tersimpan offline: "Tersimpan di HP · akan dikirim saat online".
+Hasilnya, nilai satu siswa cukup dua ketukan tanpa menyentuh daftar.
 
-### QuickTag
-Chip `card` dengan border `line`, teks `label`. Diketuk → kalimat ditambahkan ke kolom teks, chip menjadi `primaryTint` sejenak (200 ms). Bisa digeser ke samping, maks. 2 baris terlihat.
+### Kartu kelas berikutnya
+Satu-satunya bidang berwarna di beranda: kartu `primary` berisi nama kelas, jam, mapel, jumlah siswa, dan tombol putih "Isi absensi dan nilai". Di atasnya judul besar dengan tanggal, nama guru, dan status sinkron.
 
-### RatingDots (sikap 1–5)
-Lima lingkaran 40 dp berisi angka. Terpilih: `primary` terisi. Di bawahnya keterangan pendek: 1 Perlu bimbingan · 3 Cukup · 5 Sangat baik.
+### Splash dan layar akun
+Splash sistem Android hanya warna `primary` tanpa ikon, supaya tidak ada gambar yang terpotong masker. Setelah itu splash Flutter merakit logo (±1,2 detik): bulatan putih muncul, angka 1 turun, angka 0 menggelinding masuk, lalu nama bimbel. "Kurangi animasi" menampilkan hasil akhirnya langsung.
 
-### SyncBadge
-Pil kecil di header beranda. Ikon + teks:
-- `cloud-check` "Tersinkron" (`primaryTint`)
-- `refresh-cw` berputar "Mengirim 3…" (`surface`)
-- `cloud-off` "Offline · 12 menunggu" (`surface`, ikon `muted`)
-- `alert-triangle` "1 gagal" (latar `#FBEAEA`, teks `danger`)
+Masuk, daftar, kode, dan menunggu memakai satu kerangka (`app/lib/screens/layar_auth.dart`): kepala biru dengan logo dan tanda raksasa samar (warna rata, tanpa gradasi), lembar putih bersudut 28, judul di tengah, label di atas kolom, ikon di depan kolom. Kalau alamat Supabase belum diisi, formulir diganti tombol "Masuk dengan data contoh". Keluar lewat avatar di beranda.
 
-### JenjangTile
-Empat kotak di beranda, 2×2, tinggi 88 dp. Ikon Lucide (SD Bawah `pencil`, SD Atas `calculator`, SMP `book-open`, SMA/SMK `graduation-cap`), nama jenjang, "4 kelas · 52 siswa". Semua kotak warna `card`, tidak diberi warna berbeda per jenjang.
+### Layar Cetak
+Dari atas: judul besar, segmented control (Rapor · Evaluasi · Hadir · Induk), baris pilih Kelas dan Siswa (daftar pilihan muncul sebagai bottom sheet), pratinjau PDF asli, lalu tombol di bawah:
+- **Kirim ke orang tua** (laporan per siswa) atau **Bagikan PDF** (rekap kelas): membuka share sheet. Satu-satunya tombol utama.
+- **Cetak**: dialog cetak sistem, dari situ juga bisa disimpan sebagai PDF.
+- **Cetak sekelas** (hanya laporan per siswa): satu berkas berisi semua siswa.
 
-### EmptyState
-Ikon Lucide 32 dp `muted`, satu kalimat, satu tombol. Contoh: "Belum ada siswa di kelas ini." [Tambah siswa]. Tanpa ilustrasi.
+Tombol terkunci selama PDF dibuat. Kalau gagal: "PDF tidak bisa dibuka. Coba lagi."
 
-## 7. Layar utama (wireframe)
+### Belum dibuat di prototipe (masih rancangan)
+- Data siswa, evaluasi, layar akun penuh, layar sinkron.
+- Evaluasi: sikap 1–5 sebagai lima tombol bulat, tiga kolom teks dengan kalimat siap ketuk, tombol "Simpan & lanjut".
+- Input: "Isi nilai sama untuk semua", pilih tanggal/mapel/materi, peringatan keluar sebelum simpan.
+- Keadaan kosong: ikon, satu kalimat, satu tombol.
 
-### Login
-```
-┌──────────────────────────────┐
-│                              │
-│  [logo]  The Bil Math        │
-│                              │
-│  Masuk                       │  title
-│  Pakai akun dari admin.      │  muted
-│                              │
-│  Email                       │
-│  [________________________]  │
-│  Kata sandi                  │
-│  [____________________ ◉ ]  │  ikon Lucide eye
-│                              │
-│  [        Masuk  →        ]  │  primary
-│                              │
-│  Lupa sandi? Hubungi admin.  │  caption
-└──────────────────────────────┘
-```
+## 7. Navigasi
 
-### Beranda
-```
-┌──────────────────────────────┐
-│ Bu Rina            (✓ Tersinkron)
-│ Rabu, 3 Desember             │
-│                              │
-│ JADWAL HARI INI              │
-│ ┌──────────────────────────┐ │
-│ │ 15.00  Kelas 5 Sore   ● │ │  ● kuning = belum diisi
-│ │        Matematika  [Isi]│ │
-│ ├──────────────────────────┤ │
-│ │ 16.30  Kelas 8 A      ✓ │ │
-│ │        IPA     28/30 H  │ │
-│ └──────────────────────────┘ │
-│                              │
-│ JENJANG                      │
-│ ┌───────────┐ ┌───────────┐  │
-│ │ ✎ SD Bawah│ │ ⌗ SD Atas │  │
-│ │ 3 kls·41  │ │ 4 kls·52  │  │
-│ └───────────┘ └───────────┘  │
-│ ┌───────────┐ ┌───────────┐  │
-│ │ ▢  SMP    │ │ ▢  SMA/SMK│  │
-│ └───────────┘ └───────────┘  │
-│                              │
-│ [ Pusat cetak            > ] │
-├──────────────────────────────┤
-│  Beranda  Siswa  Cetak  Akun │  navigasi bawah
-└──────────────────────────────┘
-```
-
-### Input harian
-```
-┌──────────────────────────────┐
-│ ←  Kelas 5 Sore              │
-│    Rabu 3 Des · Matematika ▾ │
-│ Materi [Pecahan campuran   ] │
-│ [Semua hadir] [Nilai sama…]  │
-├──────────────────────────────┤
-│ (SA) Siti Aisyah  HISA  [85] │
-│ (BR) Bima Rizky   HISA  [70] │
-│ (CN) Citra N.     H(I)SA [--]│  nilai nonaktif
-│ …                            │
-├──────────────────────────────┤
-│ 27 H·2 I·1 A    [Simpan semua]│ elev2
-└──────────────────────────────┘
-```
-
-### Evaluasi
-```
-┌──────────────────────────────┐
-│ ←  Evaluasi · November 2026  │
-│    Siti Aisyah · 12 dari 30  │
-│                              │
-│ Fokus      (1)(2)(3)(●)(5)   │
-│ Keaktifan  (1)(2)(●)(4)(5)   │
-│ Mandiri    (1)(2)(3)(●)(5)   │
-│ Disiplin   (1)(2)(3)(4)(●)   │
-│   Saran: hadir 100% → 5      │  caption muted
-│                              │
-│ Sudah dikuasai               │
-│ [Penjumlahan pecahan…      ] │
-│ (Teliti berhitung) (Cepat…)  │  quick tags
-│ Perlu pendalaman             │
-│ [                          ] │
-│ Rekomendasi untuk ortu       │
-│ [                          ] │
-├──────────────────────────────┤
-│ [Simpan]      [Simpan & lanjut →]│
-└──────────────────────────────┘
-```
-
-### Pusat cetak
-```
-┌──────────────────────────────┐
-│ Pusat cetak                  │
-│ ┌──────────────────────────┐ │
-│ │ ▢  Rapor nilai         > │ │
-│ │    Per siswa · bulanan   │ │
-│ ├──────────────────────────┤ │
-│ │ ▢  Laporan perkembangan> │ │
-│ ├──────────────────────────┤ │
-│ │ ▢  Rekap kehadiran     > │ │
-│ ├──────────────────────────┤ │
-│ │ ▢  Buku induk          > │ │  hanya admin
-│ └──────────────────────────┘ │
-│ Terakhir dibuat              │
-│ Rapor_Siti-Aisyah_2026-11    │
-└──────────────────────────────┘
-```
-
-### Pratinjau PDF
-```
-┌──────────────────────────────┐
-│ ←  Rapor · Siti Aisyah       │
-│ ┌──────────────────────────┐ │
-│ │   [halaman A4, bisa       │ │
-│ │    dicubit untuk zoom]    │ │
-│ └──────────────────────────┘ │
-├──────────────────────────────┤
-│ [Cetak] [Simpan] [Satu kelas]│
-│ [   Kirim ke WhatsApp ortu  ]│ primary
-└──────────────────────────────┘
-```
-
-### Data siswa
-```
-┌──────────────────────────────┐
-│ Siswa                    [+] │  + hanya admin
-│ [⌕  Cari nama atau NIS     ] │
-│ (Semua)(SD Bawah)(SD Atas)…  │  chip saring
-│ ┌──────────────────────────┐ │
-│ │ (SA) Siti Aisyah         │ │
-│ │      Kelas 5 Sore · Aktif│ │
-│ └──────────────────────────┘ │
-└──────────────────────────────┘
-```
-
-Catatan: simbol di wireframe hanya penanda posisi; di aplikasi semuanya ikon Lucide.
+Tab bar gaya iOS di bawah. Prototipe: **Hari ini** dan **Cetak**. Versi penuh menambah **Siswa** dan **Akun**. Input harian dibuka sebagai layar penuh di atasnya dan tombol Kembali Android berfungsi biasa.
 
 ## 8. Tata letak PDF (A4, margin 15 mm)
 
@@ -313,13 +168,21 @@ Catatan: simbol di wireframe hanya penanda posisi; di aplikasi semuanya ikon Luc
 └─────────────────────────────────────────────┘
 ```
 
-Teks PDF: judul 14 pt 700, isi 10 pt, tabel 9.5 pt, angka tabular. Baris tabel selang-seling tanpa warna; cukup garis `line` 0.5 pt.
+Gambar di atas adalah rapor. Yang sudah dibuat di prototipe (`app/lib/pdf/laporan.dart`):
+
+| Laporan | Kertas | Isi |
+|---|---|---|
+| Rapor | A4 tegak | Identitas, tabel nilai + rata kelas, grafik 4 minggu, kotak H/I/S/A + persentase, catatan guru, tanda tangan |
+| Perkembangan | A4 tegak | Identitas, 4 aspek sikap (5 bulatan + angka), 3 kotak catatan, tanda tangan |
+| Rekap kehadiran | A4 mendatar | Matriks siswa × tanggal, total H/I/S/A, persentase |
+| Buku induk | A4 mendatar | Daftar data siswa per kelas |
+
+Teks: nama bimbel 19 pt, judul 14 pt 700, isi 10 pt, tabel 9.5 pt (rekap 8.5 pt). Kepala tabel berlatar tint, antar baris hanya garis tipis. Kop hanya di halaman pertama; kepala tabel berulang di halaman berikutnya; nomor halaman di kaki. Prototipe menulis "DATA CONTOH" di kaki setiap halaman supaya tidak dikira rapor sungguhan.
 
 ## 9. Identitas
 
-- Sementara belum ada logo resmi: monogram "B" tebal di kotak radius 10 warna `primary`, huruf putih. Ganti dengan logo pemilik begitu tersedia ([pertanyaan terbuka](HANDOFF.md#pertanyaan-untuk-pemilik-bimbel)).
-- Ikon aplikasi: monogram yang sama, latar penuh `primary`, *adaptive icon* dengan latar polos.
-- Splash: latar `surface`, logo di tengah, tanpa teks slogan.
+- Tanda "Satu dan Nol" dalam bulatan putih: dipakai di splash, layar akun, beranda, dan kop PDF. Di aplikasi digambar `TandaPainter`, di PDF sebagai SVG; bentuknya sama dengan [`ikon/buat_ikon.py`](ikon/buat_ikon.py).
+- Ganti kalau pemilik punya logo resmi ([pertanyaan terbuka](HANDOFF.md#pertanyaan-untuk-pemilik-bimbel)).
 
 ## 10. Larangan (supaya tidak terasa buatan AI)
 

@@ -6,7 +6,17 @@ Terakhir diperbarui: 3 Desember 2026
 
 - Fase: **perencanaan selesai, F0 belum dimulai.**
 - Repo berisi dokumen saja (`README.md`, `docs/`) dan `LISENCE` (perlu diganti nama jadi `LICENSE` di T0.1).
-- Belum ada proyek Supabase, Cloudinary, atau Flutter yang dibuat.
+- `app/` berisi prototipe (Beranda, Input harian, Cetak) dengan data contoh, di branch `feat/ui-prototype`. Empat laporan A4 sudah jadi PDF sungguhan yang bisa dipratinjau, dicetak, dan dibagikan, tetapi isinya data contoh, bukan hasil input hari itu.
+- Penyimpanan di HP sudah ada (Drift, `app/lib/db.dart`): kelas dan siswa contoh, isian harian, dan draf bertahan setelah aplikasi ditutup. Belum disinkron ke server.
+- Pendaftaran guru terbuka dengan SMTP Brevo; email konfirmasi sudah sampai (3 Desember 2026). Pengirim Gmail ditulis ulang Brevo menjadi `...@brevosend.com` sampai ada domain sendiri.
+- Daftar memeriksa nama, email, dan kata sandi; masuk sebelum verifikasi diberi tahu dan bisa kirim ulang; admin menyetujui di layar Persetujuan akun. Verifikasi email memakai kode angka yang diketik di aplikasi (tanpa tautan atau deep link). Belum diuji di HP: layar kode dan layar persetujuan.
+- Menunggu pemilik: jalankan `0002_akun_menunggu.sql`, ganti templat "Confirm signup" dengan `supabase/templates/konfirmasi.html`, atur aturan kata sandi di Supabase ([README](../README.md#pendaftaran-guru)).
+- Splash dan login Supabase (email + kata sandi) sudah dibuat. Login sudah berhasil dicoba pemilik proyek di web (3 Desember 2026) dengan proyek Supabase cloud. Langkahnya di [README](../README.md#menyambungkan-login-supabase).
+- Pengembangan sekarang di Samsung A35 (`flutter run`, 3 Desember 2026): aplikasi terpasang dan layar masuk tampil benar. Alur lain belum diuji di HP.
+- Tanda "Satu dan Nol" dipakai di ikon Android, splash (animasi rakit), layar akun, beranda, dan kop PDF (3 Desember 2026, menunggu persetujuan). A35 terakhir dipasang mode profile. Riverpod di TRD belum dipakai; state masih `ValueNotifier`. Font Gojek (Maison Neue) berbayar; Penggantinya Figtree (disetujui, sudah terpasang).
+- Fitur dari PRD klien sudah bisa dicoba dengan data dummy (12 kelas, 4 jenjang): data siswa (cari, saring jenjang, biodata, tambah), evaluasi berkala dengan kalimat siap ketuk, pilih tanggal/mapel/materi saat input, kop surat, dan laporan PDF yang membaca data tersebut (rapor: nilai masih contoh). Biodata, evaluasi, dan pengaturan disimpan sebagai JSON di tabel draf (`shortcut:` di `app/lib/db.dart`).
+- Belum ada: kelola guru dan penugasan kelas, saring laporan per rentang tanggal, kirim langsung ke nomor WhatsApp, sinkron ke server.
+- Supabase CLI terpasang sebagai dev dependency (`package.json`). Proyek Supabase baru dipakai untuk Auth (`supabase/migrations/0001_skema_awal.sql` sudah dijalankan di proyek cloud: 13 tabel, akun pemilik jadi admin aktif, akses tanpa login ditolak. Aplikasi belum membaca atau menulis tabel itu); Cloudinary belum dibuat.
 
 ## Asal-usul
 
@@ -26,7 +36,11 @@ Pemilik bimbel meminta aplikasi laporan nilai yang sederhana untuk guru ("di Exc
 | Cloudinary untuk logo, tanda tangan, foto; upload ditandatangani Edge Function | Permintaan pemilik proyek; API secret tidak masuk APK |
 | WhatsApp lewat intent tidak resmi → share sheet, plus tombol `wa.me` | WhatsApp tidak punya cara resmi melampirkan file ke nomor tertentu |
 | Notifikasi lokal inexact, FCM ditunda | Cukup untuk v1, tanpa izin exact alarm |
-| Palet Hijau Papan Tulis, Plus Jakarta Sans, Lucide, radius 10 | Dipilih pemilik proyek; gaya sekeluarga dengan Aletheia |
+| Ikon Lucide, keypad sendiri di panel bawah | Desain mobile dibuat sendiri |
+| Palet dingin (3 Des 2026, menggantikan Hijau Papan Tulis); huruf Figtree sebagai pengganti huruf Gojek | Permintaan pemilik proyek |
+| Supabase cloud (supabase.com) untuk login | Pilihan pemilik proyek; bisa dipakai dari HP mana saja |
+| Selama pengembangan memakai data dummy; guru contoh Fahmi Abdul Mughni S.Pd, M.Pd. | Permintaan pemilik proyek |
+| Pratinjau lewat Flutter web, tanpa emulator | Permintaan pemilik proyek |
 | Dokumen di repo sebagai Markdown | Ikut versi git, terbaca agen berikutnya |
 
 ## Pertanyaan untuk pemilik bimbel
