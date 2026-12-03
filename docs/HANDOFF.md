@@ -4,8 +4,8 @@ Terakhir diperbarui: 3 Desember 2026
 
 ## Status saat ini
 
-- Fase: **perencanaan selesai, F0 belum dimulai.**
-- Repo berisi dokumen saja (`README.md`, `docs/`) dan `LISENCE` (perlu diganti nama jadi `LICENSE` di T0.1).
+- Fase: **prototipe aplikasi dengan data contoh.** Belum ada sinkron ke server.
+- Repo berisi dokumen, `app/` (Flutter), `supabase/`, dan `LISENCE` (perlu diganti nama jadi `LICENSE`).
 - `app/` berisi prototipe (Beranda, Input harian, Cetak) dengan data contoh, di branch `main`. Empat laporan A4 sudah jadi PDF sungguhan yang bisa dipratinjau, dicetak, dan dibagikan, tetapi isinya data contoh, bukan hasil input hari itu.
 - Penyimpanan di HP sudah ada (Drift, `app/lib/db.dart`): kelas dan siswa contoh, isian harian, dan draf bertahan setelah aplikasi ditutup. Belum disinkron ke server.
 - Pendaftaran guru terbuka dengan SMTP Brevo; email konfirmasi sudah sampai (3 Desember 2026). Pengirim Gmail ditulis ulang Brevo menjadi `...@brevosend.com` sampai ada domain sendiri.
