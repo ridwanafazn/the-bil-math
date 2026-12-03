@@ -1,0 +1,60 @@
+# Handoff — The Bil Math
+
+Terakhir diperbarui: 3 Desember 2026
+
+## Status saat ini
+
+- Fase: **perencanaan selesai, F0 belum dimulai.**
+- Repo berisi dokumen saja (`README.md`, `docs/`) dan `LISENCE` (perlu diganti nama jadi `LICENSE` di T0.1).
+- Belum ada proyek Supabase, Cloudinary, atau Flutter yang dibuat.
+
+## Asal-usul
+
+Pemilik bimbel meminta aplikasi laporan nilai yang sederhana untuk guru ("di Excel mah rieut kudu buka laptop"), berbentuk APK supaya bisa dipakai guru lain, dan laporannya bisa dicetak sebagai PDF. Draf awal: `PRD_Aplikasi_Bimbel_The_Bil_Math-v2.docx` (di luar repo). [PRD.md](PRD.md) v3.0 menggantikannya; bagian "Perubahan dari PRD v2" mencatat apa saja yang berbeda.
+
+## Keputusan yang sudah dikunci
+
+| Keputusan | Alasan |
+|---|---|
+| Flutter, Android saja | Semua guru pakai Android; satu basis kode, PDF lokal stabil |
+| Drift (SQLite) lokal, offline-first | Sinyal di ruang kelas tidak bisa diandalkan |
+| Sinkron dua arah ke Supabase, dibuat sendiri (bukan PowerSync) | Data kecil, gratis, kontrol penuh; tetap mendukung banyak guru |
+| Cursor sinkron = `server_seq` dari server, tulis diserialkan advisory lock | Jam HP tidak bisa dipercaya; mencegah baris terlewat |
+| Hapus lunak di semua tabel | Supaya penghapusan ikut tersinkron |
+| Pertemuan dipecah `sesi` + `sesi_siswa`, unique per kelas/tanggal/mapel/jam | Dua guru di kelas sama tidak membuat data ganda |
+| NIS dibuat server | Tidak bentrok saat beberapa HP offline |
+| Cloudinary untuk logo, tanda tangan, foto; upload ditandatangani Edge Function | Permintaan pemilik proyek; API secret tidak masuk APK |
+| WhatsApp lewat intent tidak resmi → share sheet, plus tombol `wa.me` | WhatsApp tidak punya cara resmi melampirkan file ke nomor tertentu |
+| Notifikasi lokal inexact, FCM ditunda | Cukup untuk v1, tanpa izin exact alarm |
+| Palet Hijau Papan Tulis, Plus Jakarta Sans, Lucide, radius 10 | Dipilih pemilik proyek; gaya sekeluarga dengan Aletheia |
+| Dokumen di repo sebagai Markdown | Ikut versi git, terbaca agen berikutnya |
+
+## Pertanyaan untuk pemilik bimbel
+
+Jawaban diperlukan paling lambat sebelum F1 (pengaturan kop) dan F4 (PDF).
+
+1. Logo resmi The Bil Math (file PNG/SVG)? Kalau belum ada, pakai monogram sementara di [DESIGN §9](DESIGN.md#9-identitas).
+2. Alamat lengkap, nomor telepon/WA bimbel, Instagram, dan kota untuk baris tanggal tanda tangan.
+3. Nama pimpinan yang tercetak di rapor. Tanda tangan berupa gambar atau cukup nama?
+4. Ambang predikat: setuju A ≥ 85, B ≥ 70, C ≥ 55? Perlu D?
+5. Tanggal mulai semester ganjil dan genap versi bimbel (ikut sekolah atau sendiri)?
+6. Berapa guru, berapa kelas, dan kira-kira berapa siswa per jenjang saat ini?
+7. Merek dan versi Android HP guru (untuk HP uji kelas bawah).
+8. Printer yang dipakai di bimbel (merek/tipe, Wi-Fi atau USB)?
+9. Apakah guru boleh mengubah data siswa, atau hanya admin? (Saat ini: hanya admin.)
+10. Mapel apa saja yang benar-benar diajar per jenjang (untuk seed awal)?
+11. Domain untuk `applicationId` (saat ini `id.thebilmath.app`)?
+
+## Risiko yang perlu diawasi
+
+- **Intent WhatsApp tidak resmi** bisa berhenti bekerja setelah WhatsApp update. Share sheet selalu jadi cadangan, jadi fitur tidak hilang.
+- **HP guru sangat lama (Android 8, RAM 2 GB)**: cetak satu kelas bisa lebih dari 60 detik. Ukur di F4, turunkan resolusi gambar kalau perlu.
+- **Konflik edit**: "yang terakhir sampai menang". Jarang terjadi di bimbel, tapi tercatat di `sync_conflicts` supaya bisa ditelusuri admin.
+- **Free tier Supabase**: proyek gratis bisa dijeda kalau tidak aktif seminggu. Pemakaian harian guru membuatnya tetap aktif; pertimbangkan paket berbayar kalau sudah produksi.
+
+## Langkah pertama untuk dev/agen berikutnya
+
+1. Baca [PRD](PRD.md) → [TRD](TRD.md) → [ERD](ERD.md) → [DESIGN](DESIGN.md) (±30 menit).
+2. Buka [FOCUS-PHASE.md](FOCUS-PHASE.md), mulai dari T0.1.
+3. Siapkan: Flutter stabil, Android Studio + emulator API 34+, Docker (untuk `supabase start`), Supabase CLI, akun Cloudinary (cloud name saja dulu).
+4. Buat branch per tugas, PR kecil, update centang di FOCUS-PHASE dan bagian "Status saat ini" di file ini.
