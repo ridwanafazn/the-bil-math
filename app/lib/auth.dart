@@ -46,7 +46,7 @@ Future<void> siapkanAuth() async {
 
 const pesanBelumVerifikasi =
     'Akun belum diverifikasi. Masukkan kode yang kami kirim ke email Anda '
-    '(cek juga folder spam).';
+    'Cek juga folder spam.';
 
 /// Tanpa kode status berarti tidak sampai ke server; selain itu servernya
 /// yang bermasalah, jadi jangan menyalahkan internet pengguna.

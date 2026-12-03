@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -6,10 +9,12 @@ import 'auth.dart';
 import 'db.dart';
 import 'screens/beranda.dart';
 import 'screens/cetak.dart';
+import 'screens/kalender.dart';
 import 'screens/login.dart';
 import 'screens/menunggu.dart';
 import 'screens/profil.dart';
 import 'screens/splash.dart';
+import 'sinkron.dart';
 import 'theme.dart';
 import 'ui.dart';
 
@@ -98,27 +103,64 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int tab = 0;
+  Timer? _berkala;
+  late final AppLifecycleListener _siklus;
+
+  void _sinkron() {
+    if (mounted) {
+      sinkronkan(bolehMuat: () => mounted && !Navigator.of(context).canPop());
+    }
+  }
+
+  void _muatUlang() => setState(() {});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    // Isi halaman terlihat di sekeliling navigasi yang melayang.
-    extendBody: true,
-    body: IndexedStack(
-      index: tab,
-      children: [
-        Beranda(onProfil: () => setState(() => tab = 2)),
-        Cetak(aktif: tab == 1),
-        const Profil(),
-      ],
-    ),
-    bottomNavigationBar: NavMelayang(
-      terpilih: tab,
-      onPilih: (i) => setState(() => tab = i),
-      isi: const [
-        (LucideIcons.calendarCheck, 'Hari ini'),
-        (LucideIcons.printer, 'Cetak'),
-        (LucideIcons.userRound, 'Profil'),
-      ],
+  void initState() {
+    super.initState();
+    versiData.addListener(_muatUlang);
+    // Sinkron saat dibuka, saat kembali ke aplikasi, dan tiap menit.
+    _siklus = AppLifecycleListener(onResume: _sinkron);
+    if (supabaseSiap) {
+      _berkala = Timer.periodic(const Duration(minutes: 1), (_) => _sinkron());
+      WidgetsBinding.instance.addPostFrameCallback((_) => _sinkron());
+    }
+  }
+
+  @override
+  void dispose() {
+    versiData.removeListener(_muatUlang);
+    _berkala?.cancel();
+    _siklus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    // Ikon status bar putih hanya di beranda yang kepalanya biru.
+    value: tab == 0 ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+    child: Scaffold(
+      // Isi halaman terlihat di sekeliling navigasi yang melayang.
+      extendBody: true,
+      body: IndexedStack(
+        index: tab,
+        children: [
+          Beranda(onProfil: () => setState(() => tab = 3)),
+          // Bukan const: dibaca ulang saat tab berpindah.
+          Kalender(),
+          Cetak(aktif: tab == 2),
+          Profil(),
+        ],
+      ),
+      bottomNavigationBar: NavMelayang(
+        terpilih: tab,
+        onPilih: (i) => setState(() => tab = i),
+        isi: const [
+          (LucideIcons.house, 'Hari ini'),
+          (LucideIcons.calendarDays, 'Kalender'),
+          (LucideIcons.printer, 'Cetak'),
+          (LucideIcons.userRound, 'Profil'),
+        ],
+      ),
     ),
   );
 }

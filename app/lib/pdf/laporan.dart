@@ -96,7 +96,7 @@ pw.Page _halaman(
       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
       children: [
         pw.Text(
-          'DATA CONTOH dari prototipe, bukan data siswa sungguhan',
+          'Data contoh, bukan data siswa sesungguhnya',
           style: const pw.TextStyle(fontSize: 8, color: _redup),
         ),
         pw.Text(
@@ -136,10 +136,11 @@ pw.Widget _kop(String judul, String periode) => pw.Column(
                 color: _utama,
               ),
             ),
-            pw.Text(
-              '${pengaturan()['alamat']}  |  ${pengaturan()['kontak']}',
-              style: const pw.TextStyle(fontSize: 9, color: _redup),
-            ),
+            for (final kunci in const ['alamat', 'kontak'])
+              pw.Text(
+                pengaturan()[kunci]!,
+                style: const pw.TextStyle(fontSize: 9, color: _redup),
+              ),
           ],
         ),
       ],
@@ -345,7 +346,7 @@ List<pw.Widget> _rapor(Kelas kelas, Baris s) {
         ],
       ),
     ),
-    _subjudul('Kehadiran (12 pertemuan)'),
+    _subjudul('Kehadiran 12 pertemuan'),
     pw.Row(
       children: [
         _angka('Hadir', '${n(Hadir.h)}'),
@@ -378,8 +379,8 @@ List<pw.Widget> _perkembangan(Kelas kelas, Baris s, String periode) {
           ),
         ),
       pw.SizedBox(
-        width: 28,
-        child: pw.Text('$nilai/5', textAlign: pw.TextAlign.right),
+        width: 52,
+        child: pw.Text('$nilai dari 5', textAlign: pw.TextAlign.right),
       ),
     ],
   );

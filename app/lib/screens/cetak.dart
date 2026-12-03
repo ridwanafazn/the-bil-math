@@ -29,7 +29,9 @@ class _CetakState extends State<Cetak> {
   bool _pernahDibuka = false;
   bool _sibuk = false;
 
-  Baris? get _siswa => jenis.perSiswa ? kelas.siswa[siswa] : null;
+  /// Siswa terpilih. Daftar bisa menyusut setelah ada yang dihapus.
+  int get _no => siswa.clamp(0, kelas.siswa.length - 1);
+  Baris? get _siswa => jenis.perSiswa ? kelas.siswa[_no] : null;
 
   /// Kelas yang dicetak. Buku induk bisa menggabungkan beberapa kelas.
   Kelas get _sasaran {
@@ -88,6 +90,11 @@ class _CetakState extends State<Cetak> {
   @override
   Widget build(BuildContext context) {
     _pernahDibuka |= widget.aktif;
+    // Setelah sinkron, daftar kelas dibaca ulang: ambil objek yang baru.
+    kelas = semuaKelas.firstWhere(
+      (k) => k.nama == kelas.nama,
+      orElse: () => semuaKelas.first,
+    );
     return Column(
       children: [
         const JudulBesar('Cetak'),
@@ -140,14 +147,14 @@ class _CetakState extends State<Cetak> {
             if (jenis.perSiswa)
               Sel(
                 judul: 'Siswa',
-                nilai: kelas.siswa[siswa].nama,
+                nilai: kelas.siswa[_no].nama,
                 onTap: () async {
                   final s = await pilihDariDaftar(
                     context,
                     'Pilih siswa',
                     kelas.siswa,
                     (s) => s.nama,
-                    kelas.siswa[siswa],
+                    kelas.siswa[_no],
                   );
                   if (s != null) setState(() => siswa = kelas.siswa.indexOf(s));
                 },
@@ -200,6 +207,7 @@ class _CetakState extends State<Cetak> {
                     periode,
                     cakupan,
                     arsip.toString().hashCode,
+                    Object.hashAll([for (final s in kelas.siswa) s.nama]),
                     namaGuru,
                   )),
                   build: (_) => _pdf(jenis, _sasaran, _siswa),

@@ -15,8 +15,9 @@ enum Hadir {
 }
 
 class Baris {
-  Baris(this.nama, [this.id = '']);
+  Baris(this.nama, [this.id = '', this.urutan = 0]);
   final String id;
+  final int urutan;
   String nama;
   Hadir hadir = Hadir.h;
   String skor = '';
@@ -24,18 +25,13 @@ class Baris {
 }
 
 class Kelas {
-  Kelas(
-    this.nama,
-    this.jam,
-    this.mapel,
-    this.materi,
-    int jumlah, [
-    int mulai = 0,
-  ]) : id = '',
-       siswa = [
-         for (var i = 0; i < jumlah; i++)
-           Baris(_nama[(mulai + i) % _nama.length]),
-       ];
+  Kelas(this.nama, this.mapel, this.materi, int jumlah, [int mulai = 0])
+    : id = '',
+      jam = jadwalMingguan[nama]?.$2 ?? '',
+      siswa = [
+        for (var i = 0; i < jumlah; i++)
+          Baris(_nama[(mulai + i) % _nama.length], '', i),
+      ];
   Kelas.dari({
     required this.id,
     required this.nama,
@@ -46,7 +42,7 @@ class Kelas {
   });
   final String id;
   final String nama;
-  final String jam;
+  String jam;
   final String mapel;
   final String materi;
   final List<Baris> siswa;
@@ -83,37 +79,53 @@ const _nama = [
   'Yoga Firmansyah',
 ];
 
-/// Tiga kelas pertama dijadwalkan hari ini; sisanya (jam kosong) hanya muncul
-/// di data siswa dan cetak.
+/// Jadwal contoh: hari (1 = Senin) dan jam mulai.
+const _tiapHari = [1, 2, 3, 4, 5, 6, 7];
+const jadwalMingguan = <String, (List<int>, String)>{
+  'Kelas 5 Sore': (_tiapHari, '15.00'),
+  'Kelas 8 A': (_tiapHari, '16.30'),
+  'Kelas 11 UTBK': (_tiapHari, '18.30'),
+  'Kelas 2 Pelangi': ([1], '19.30'),
+  'Kelas 7 B': ([2], '19.30'),
+  'Private Matematika': ([3, 5], '19.30'),
+  'Private Bahasa Inggris': ([4], '19.30'),
+  'Private UTBK': ([6], '20.00'),
+};
+
 List<Kelas> jadwalContoh() => [
-  Kelas('Kelas 5 Sore', '15.00', 'Matematika', 'Pecahan campuran', 24),
-  Kelas('Kelas 8 A', '16.30', 'IPA', 'Sistem pencernaan', 18),
-  Kelas('Kelas 11 UTBK', '18.30', 'Penalaran', 'Silogisme', 12),
-  Kelas('Kelas 1 Ceria', '', 'Calistung', 'Membaca suku kata', 9, 3),
-  Kelas('Kelas 2 Pelangi', '', 'Tematik', 'Lingkungan sekitar', 11, 7),
-  Kelas('Kelas 3 Cendekia', '', 'Tematik', 'Perkalian dasar', 13, 11),
-  Kelas('Kelas 4 Pagi', '', 'Matematika', 'KPK dan FPB', 15, 2),
-  Kelas('Kelas 6 Intensif', '', 'IPA', 'Tata surya', 17, 9),
-  Kelas('Kelas 7 B', '', 'Bahasa Inggris', 'Simple present', 14, 5),
-  Kelas('Kelas 9 A', '', 'Matematika', 'Persamaan kuadrat', 19, 13),
-  Kelas('Kelas 10 IPA', '', 'Fisika', 'Gerak lurus', 10, 4),
-  Kelas('Kelas 12 UTBK', '', 'Literasi', 'Ide pokok', 16, 8),
+  Kelas('Kelas 5 Sore', 'Matematika', 'Pecahan campuran', 24),
+  Kelas('Kelas 8 A', 'IPA', 'Sistem pencernaan', 18),
+  Kelas('Kelas 11 UTBK', 'Penalaran', 'Silogisme', 12),
+  Kelas('Kelas 1 Ceria', 'Calistung', 'Membaca suku kata', 9, 3),
+  Kelas('Kelas 2 Pelangi', 'Tematik', 'Lingkungan sekitar', 11, 7),
+  Kelas('Kelas 3 Cendekia', 'Tematik', 'Perkalian dasar', 13, 11),
+  Kelas('Kelas 4 Pagi', 'Matematika', 'KPK dan FPB', 15, 2),
+  Kelas('Kelas 6 Intensif', 'IPA', 'Tata surya', 17, 9),
+  Kelas('Kelas 7 B', 'Bahasa Inggris', 'Simple present', 14, 5),
+  Kelas('Kelas 9 A', 'Matematika', 'Persamaan kuadrat', 19, 13),
+  Kelas('Kelas 10 IPA', 'Fisika', 'Gerak lurus', 10, 4),
+  Kelas('Kelas 12 UTBK', 'Literasi', 'Ide pokok', 16, 8),
+  Kelas('Private Matematika', 'Matematika', 'Aljabar dasar', 2, 15),
+  Kelas('Private Bahasa Inggris', 'Bahasa Inggris', 'Percakapan harian', 3, 18),
+  Kelas('Private UTBK', 'Penalaran', 'Latihan soal', 1, 22),
 ];
+
+/// Kelas yang dijadwalkan pada satu tanggal, urut jam.
+List<Kelas> jadwalPada(DateTime t) => [
+  for (final k in semuaKelas)
+    if (jadwalMingguan[k.nama]?.$1.contains(t.weekday) ?? false) k,
+]..sort((a, b) => a.jam.compareTo(b.jam));
 
 /// Semua kelas, dan yang dijadwalkan hari ini (objek yang sama).
 final semuaKelas = jadwalContoh();
-final jadwalHariIni = semuaKelas.where((k) => k.jam.isNotEmpty).toList();
+final jadwalHariIni = jadwalPada(DateTime.now());
 
-const namaJenjang = ['SD Bawah', 'SD Atas', 'SMP', 'SMA / SMK'];
-const rentangJenjang = [
-  'Kelas 1 sampai 3',
-  'Kelas 4 sampai 6',
-  'Kelas 7 sampai 9',
-  'Kelas 10 sampai 12',
-];
+const namaJenjang = ['SD Bawah', 'SD Atas', 'SMP', 'SMA dan SMK', 'Private'];
 
-/// 0 SD bawah, 1 SD atas, 2 SMP, 3 SMA/SMK, dibaca dari angka di nama kelas.
+/// 0 SD bawah, 1 SD atas, 2 SMP, 3 SMA dan SMK, 4 kelas private. Selain
+/// private, dibaca dari angka di nama kelas.
 int jenjangKelas(Kelas k) {
+  if (k.nama.startsWith('Private')) return 4;
   final n = int.tryParse(RegExp(r'\d+').stringMatch(k.nama) ?? '') ?? 1;
   return n <= 3
       ? 0
@@ -220,10 +232,10 @@ const statusSiswa = ['Aktif', 'Cuti', 'Lulus'];
 Map<String, String> biodata(Baris s) {
   final kelas = kelasDari(s);
   final urut = semuaKelas.indexOf(kelas);
-  final n = kelas.siswa.indexOf(s).clamp(0, 99);
+  final n = s.urutan.clamp(0, 99);
   final benih = urut * 31 + n * 7;
   final angkaKelas =
-      int.tryParse(RegExp(r'\d+').stringMatch(kelas.nama) ?? '') ?? 1;
+      int.tryParse(RegExp(r'\d+').stringMatch(kelas.nama) ?? '') ?? 9;
   String dua(int v) => v.toString().padLeft(2, '0');
   const kota = ['Bandung', 'Cimahi', 'Sumedang', 'Garut'];
   const wali = ['Budi', 'Sari', 'Agus', 'Dewi', 'Hendra', 'Rina', 'Yusuf'];
@@ -239,7 +251,7 @@ Map<String, String> biodata(Baris s) {
         ? 'SMPN Contoh ${benih % 4 + 1}'
         : 'SMAN Contoh ${benih % 3 + 1}',
     'kelasFormal': '$angkaKelas',
-    'ortu': '${wali[benih % wali.length]} (wali contoh)',
+    'ortu': 'Wali ${wali[benih % wali.length]}',
     // Nomor sengaja tidak mungkin dipakai orang.
     'wa': '0800-0000-${(urut * 100 + n + 1).toString().padLeft(4, '0')}',
     'tglMasuk': '2026-07-${dua(benih % 20 + 1)}',
@@ -247,15 +259,28 @@ Map<String, String> biodata(Baris s) {
   });
 }
 
-/// "2015-03-09" menjadi "09/03/2015".
+/// "2015-03-09" menjadi "9 Mar 2015".
 String tanggalPendek(String iso) {
   final t = DateTime.tryParse(iso);
   if (t == null) return iso;
-  return '${t.day.toString().padLeft(2, '0')}/'
-      '${t.month.toString().padLeft(2, '0')}/${t.year}';
+  const bulan = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+  return '${t.day} ${bulan[t.month - 1]} ${t.year}';
 }
 
-const periodeEvaluasi = [periodeContoh, 'Semester Ganjil 2026/2027'];
+const periodeEvaluasi = [periodeContoh, 'Semester Ganjil 2026-2027'];
 
 const aspekSikap = [
   ('fokus', 'Konsentrasi dan fokus belajar'),
@@ -311,9 +336,9 @@ Map<String, String> evaluasi(Baris s, String periode) {
 
 Map<String, String> pengaturan() => _gabung('pengaturan', {
   'lembaga': 'The Bil Math',
-  'alamat': 'Jl. Contoh No. 1, Bandung',
+  'alamat': 'Perumahan Sukajaya RT 04 RW 04 Desa Kasomalang Kulon',
   'kontak': '0800-0000-0000',
-  'pimpinan': 'Nama Pimpinan (contoh)',
+  'pimpinan': 'Bunda Malik',
 });
 
 const daftarMapel = [

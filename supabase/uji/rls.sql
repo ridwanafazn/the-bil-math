@@ -128,4 +128,23 @@ select uji.sama(count(*), 1, 'admin boleh ubah nilai lama')
   from public.sesi_siswa where skor = 95;
 reset role;
 
+-- ---------- sinkron: semua akun aktif berbagi, selainnya tidak
+set role authenticated;
+set request.jwt.claim.sub = '22222222-0000-0000-0000-000000000002';
+insert into public.catatan_sinkron (kunci, isi) values ('arsip:uji', '{"a":"1"}');
+insert into public.catatan_sinkron (kunci, isi) values ('arsip:uji', '{"a":"2"}')
+  on conflict (kunci) do update set isi = excluded.isi;
+set request.jwt.claim.sub = '33333333-0000-0000-0000-000000000003';
+select uji.sama(count(*), 1, 'guru lain menerima dokumen terbaru')
+  from public.catatan_sinkron where isi ->> 'a' = '2' and server_seq > 0;
+select uji.ditolak('delete from public.catatan_sinkron', 'hapus fisik dokumen');
+set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-000000000000';
+select uji.sama(count(*), 0, 'akun belum aktif tidak menerima dokumen')
+  from public.catatan_sinkron;
+select uji.ditolak($$insert into public.catatan_sinkron (kunci, isi)
+  values ('arsip:x', '{}')$$, 'akun belum aktif menulis dokumen');
+set role anon;
+select uji.ditolak('select * from public.catatan_sinkron', 'anon baca dokumen');
+reset role;
+
 \echo SEMUA UJI LULUS

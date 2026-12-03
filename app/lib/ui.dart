@@ -1,10 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/cupertino.dart' show CupertinoSlidingSegmentedControl;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import 'sinkron.dart';
 
 import 'theme.dart';
 
@@ -125,7 +129,7 @@ class Sel extends StatelessWidget {
   final String judul;
   final String? keterangan;
   final String? nilai;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => InkWell(
@@ -155,8 +159,10 @@ class Sel extends StatelessWidget {
             const SizedBox(width: 8),
             Text(nilai!, style: const TextStyle(color: C.muted, fontSize: 13)),
           ],
-          const SizedBox(width: 6),
-          const Icon(LucideIcons.chevronRight, size: 18, color: C.muted),
+          if (onTap != null) ...[
+            const SizedBox(width: 6),
+            const Icon(LucideIcons.chevronRight, size: 18, color: C.muted),
+          ],
         ],
       ),
     ),
@@ -492,31 +498,41 @@ class NavMelayang extends StatelessWidget {
   final List<(IconData, String)> isi;
   final ValueChanged<int> onPilih;
 
+  // Seluruh area setinggi navigasi diburamkan, jadi isi halaman hanya terbaca
+  // di atasnya.
   @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    minimum: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-    child: Container(
-      height: 62,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: C.card,
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: C.line),
-        boxShadow: [
-          BoxShadow(
-            color: C.ink.withValues(alpha: .14),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
+  Widget build(BuildContext context) => ClipRect(
+    child: BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+      child: ColoredBox(
+        color: C.surface.withValues(alpha: .72),
+        child: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+          child: Container(
+            height: 62,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: C.card,
+              borderRadius: BorderRadius.circular(99),
+              border: Border.all(color: C.line),
+              boxShadow: [
+                BoxShadow(
+                  color: C.ink.withValues(alpha: .14),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (final (i, (ikon, label)) in isi.indexed)
+                  _tab(context, i, ikon, label),
+              ],
+            ),
           ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          for (final (i, (ikon, label)) in isi.indexed)
-            _tab(context, i, ikon, label),
-        ],
+        ),
       ),
     ),
   );
@@ -543,8 +559,8 @@ class NavMelayang extends StatelessWidget {
               duration: motion(context, 260),
               curve: Curves.easeOutCubic,
               height: 46,
-              constraints: const BoxConstraints(minWidth: 64),
-              padding: const EdgeInsets.symmetric(horizontal: 18),
+              constraints: const BoxConstraints(minWidth: 52),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: ShapeDecoration(
                 color: aktif ? C.tint : C.card.withValues(alpha: 0),
                 shape: const StadiumBorder(),
@@ -587,3 +603,13 @@ String inisial(String nama) => nama
     .map((k) => k[0])
     .join()
     .toUpperCase();
+
+/// Sinkron lalu beri tahu hasilnya. Dipakai tombol manual.
+Future<void> sinkronManual(BuildContext context) async {
+  final pesan = ScaffoldMessenger.of(context);
+  final navigator = Navigator.of(context);
+  await sinkronkan(bolehMuat: () => !navigator.canPop());
+  final s = statusSinkron.value;
+  if (s.jalan) return;
+  pesan.showSnackBar(SnackBar(content: Text(s.galat ?? 'Data sudah sinkron.')));
+}

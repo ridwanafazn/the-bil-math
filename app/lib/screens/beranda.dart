@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../auth.dart';
 import '../data.dart';
+import '../sinkron.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'input.dart';
@@ -66,6 +68,16 @@ class _BerandaState extends State<Beranda> {
                       ],
                     ),
                   ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: _Jenjang(
+                      4,
+                      () => _buka(const DataSiswa(jenjang: 4)),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -78,14 +90,7 @@ class _BerandaState extends State<Beranda> {
               ),
             ],
           ),
-          const Padding(
-            padding: EdgeInsets.all(20),
-            child: Text(
-              'Prototipe dengan data contoh.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: C.muted, fontSize: 11),
-            ),
-          ),
+          const SizedBox(height: 16),
         ],
       ),
     );
@@ -148,6 +153,7 @@ class _Kepala extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (supabaseSiap) const _TombolSinkron(),
                       _Akun(namaGuru, onProfil),
                     ],
                   ),
@@ -207,6 +213,32 @@ class _Kepala extends StatelessWidget {
           style: const TextStyle(color: C.onPrimarySoft, fontSize: 11),
         ),
       ],
+    ),
+  );
+}
+
+class _TombolSinkron extends StatelessWidget {
+  const _TombolSinkron();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: statusSinkron,
+    builder: (context, s, _) => IconButton(
+      tooltip: 'Sinkronkan',
+      onPressed: s.jalan ? null : () => sinkronManual(context),
+      icon: s.jalan
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white,
+              ),
+            )
+          : Icon(
+              s.galat == null ? LucideIcons.refreshCw : LucideIcons.cloudOff,
+              size: 20,
+              color: Colors.white,
+            ),
     ),
   );
 }
@@ -308,6 +340,7 @@ class _Jenjang extends StatelessWidget {
       LucideIcons.bookOpen,
       LucideIcons.school,
       LucideIcons.graduationCap,
+      LucideIcons.userRound,
     ];
     return Tekan(
       child: Material(
@@ -368,7 +401,7 @@ class _BarisJadwal extends StatelessWidget {
     final (ikon, status) = k.berubah
         ? (LucideIcons.penLine, 'Belum disimpan')
         : k.tersimpan
-        ? (LucideIcons.check, '$hadir/${k.siswa.length} hadir')
+        ? (LucideIcons.check, '$hadir dari ${k.siswa.length} hadir')
         : (LucideIcons.clock, 'Belum diisi');
     return InkWell(
       onTap: onTap,

@@ -6,10 +6,10 @@ Per 3 Desember 2026 prototipe sudah punya hampir semua layar PRD klien, tetapi d
 
 | No | Tugas | Memenuhi PRD klien |
 |---|---|---|
-| 0 | Jalankan `0002_akun_menunggu.sql`; kumpulkan logo, alamat, nama pimpinan, ambang predikat, daftar kelas, guru, dan mapel | Prasyarat |
+| 0 | Jalankan `0003_sinkron_dan_private.sql`; kumpulkan nomor kontak, ambang predikat, daftar kelas, guru, dan mapel | Prasyarat |
 | 1 | Rapor dan rekap kehadiran dihitung dari input harian: predikat, rata-rata kelas, grafik tren, matriks per tanggal, filter mingguan/bulanan/semester/rentang tanggal | §4 laporan 2 dan 3 |
 | 2 | Data induk di server dan layar admin: guru, kelas, mapel, jadwal, penugasan guru | §2B, modul 2 |
-| 3 | Sinkron dua arah (tetap bisa dipakai offline): siswa, sesi, nilai, evaluasi; guru hanya melihat kelasnya | §2, offline persistence |
+| 3 | Sinkron contoh sudah ada; pindahkan ke tabel siswa, sesi, nilai, dan evaluasi, guru hanya melihat kelasnya | §2, offline persistence |
 | 4 | Pusat cetak lengkap: simpan PDF ke HP, cetak massal satu kelas dengan progres, kirim ke WhatsApp orang tua | §4, empat tombol aksi |
 | 5 | Kop surat dengan logo, tanda tangan, kelola kalimat siap ketuk | §2B, modul 4 |
 | 6 | Ubah email dan kata sandi, lupa kata sandi | Di luar PRD klien |

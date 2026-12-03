@@ -16,8 +16,11 @@ Color _warna(Hadir h) => switch (h) {
 };
 
 class InputHarian extends StatefulWidget {
-  const InputHarian(this.kelas, {super.key});
+  const InputHarian(this.kelas, {super.key, this.tanggalAwal});
   final Kelas kelas;
+
+  /// Diisi saat dibuka dari kalender (yyyy-MM-dd).
+  final String? tanggalAwal;
 
   @override
   State<InputHarian> createState() => _InputHarianState();
@@ -189,7 +192,10 @@ class _InputHarianState extends State<InputHarian> {
       lastDate: kini,
     );
     if (t == null) return;
-    final baru = kunciTanggal(t);
+    await _bukaTanggal(kunciTanggal(t));
+  }
+
+  Future<void> _bukaTanggal(String baru) async {
     try {
       final lain = baru == tanggalIsian
           ? widget.kelas
@@ -291,6 +297,16 @@ class _InputHarianState extends State<InputHarian> {
         ],
       ),
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final awal = widget.tanggalAwal;
+    if (awal != null && awal != tanggalIsian) {
+      tanggal = awal;
+      _bukaTanggal(awal);
+    }
   }
 
   @override

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../auth.dart';
 import '../data.dart';
+import '../sinkron.dart';
 import '../theme.dart';
 import '../ui.dart';
 import '../validasi.dart';
@@ -85,7 +86,7 @@ class _ProfilState extends State<Profil> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const LabelKolom('Nama (tercetak di rapor)'),
+                const LabelKolom('Nama di rapor'),
                 TextFormField(
                   controller: _nama,
                   textCapitalization: TextCapitalization.words,
@@ -116,23 +117,8 @@ class _ProfilState extends State<Profil> {
             ),
           ),
         ),
-        const JudulSeksi('Penyimpanan'),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20),
-          child: Row(
-            children: [
-              Icon(LucideIcons.smartphone, size: 18, color: C.muted),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Data kelas dan nilai tersimpan di perangkat ini saja, '
-                  'belum terkirim ke server.',
-                  style: TextStyle(color: C.muted, fontSize: 12),
-                ),
-              ),
-            ],
-          ),
-        ),
+        const JudulSeksi('Sinkron'),
+        const _Sinkron(),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
           child: Column(
@@ -173,5 +159,49 @@ class _ProfilState extends State<Profil> {
         ),
       ],
     ),
+  );
+}
+
+class _Sinkron extends StatelessWidget {
+  const _Sinkron();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: statusSinkron,
+    builder: (context, s, _) {
+      final keterangan = !supabaseSiap
+          ? 'Mode data contoh. Data hanya ada di perangkat ini.'
+          : s.galat ??
+                (s.terakhir == null
+                    ? 'Belum sinkron sejak aplikasi dibuka.'
+                    : 'Sinkron terakhir pukul ${jamPendek(s.terakhir!)}. '
+                          'Otomatis tiap satu menit.');
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                s.antre > 0
+                    ? '$keterangan ${s.antre} perubahan menunggu dikirim.'
+                    : keterangan,
+                style: const TextStyle(color: C.muted, fontSize: 12),
+              ),
+            ),
+            if (supabaseSiap) ...[
+              const SizedBox(height: 10),
+              TombolAksi(
+                label: 'Sinkronkan sekarang',
+                icon: LucideIcons.refreshCw,
+                sibuk: s.jalan,
+                onPressed: () => sinkronManual(context),
+              ),
+            ],
+          ],
+        ),
+      );
+    },
   );
 }

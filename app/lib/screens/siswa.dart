@@ -64,6 +64,49 @@ class _FormSiswaState extends State<FormSiswa> {
     }
   }
 
+  Future<void> _hapus(Baris s) async {
+    final pesan = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    // Layar input dan cetak butuh minimal satu siswa di tiap kelas.
+    if (widget.kelas.siswa.length == 1) {
+      pesan.showSnackBar(
+        const SnackBar(
+          content: Text('Siswa terakhir di kelas tidak bisa dihapus.'),
+        ),
+      );
+      return;
+    }
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Hapus ${s.nama}?', style: const TextStyle(fontSize: 16)),
+        content: Text('Siswa ini hilang dari ${widget.kelas.nama}.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Hapus', style: TextStyle(color: C.alpha)),
+          ),
+        ],
+      ),
+    );
+    if (yakin != true) return;
+    try {
+      await db.hapusSiswa(widget.kelas, s);
+    } catch (e) {
+      debugPrint('$e');
+      pesan.showSnackBar(
+        const SnackBar(content: Text('Gagal menghapus. Coba lagi.')),
+      );
+      return;
+    }
+    pesan.showSnackBar(SnackBar(content: Text('${s.nama} dihapus.')));
+    if (mounted) navigator.pop();
+  }
+
   Widget _kolom(
     String label,
     String kunci, {
@@ -176,7 +219,7 @@ class _FormSiswaState extends State<FormSiswa> {
             _tanggal('Tanggal lahir', 'tglLahir'),
             _kolom('Asal sekolah', 'sekolah'),
             _kolom('Kelas formal', 'kelasFormal', papan: TextInputType.number),
-            _kolom('Nama orang tua / wali', 'ortu'),
+            _kolom('Nama orang tua atau wali', 'ortu'),
             _kolom(
               'Nomor WhatsApp orang tua',
               'wa',
@@ -199,6 +242,16 @@ class _FormSiswaState extends State<FormSiswa> {
                 jenis: JenisTombol.garis,
                 onPressed: () {
                   buka<void>(context, FormEvaluasi(s));
+                },
+              ),
+              const SizedBox(height: 8),
+              TombolAksi(
+                label: 'Hapus siswa',
+                icon: LucideIcons.trash2,
+                jenis: JenisTombol.teks,
+                style: TextButton.styleFrom(foregroundColor: C.alpha),
+                onPressed: () {
+                  _hapus(s);
                 },
               ),
             ],

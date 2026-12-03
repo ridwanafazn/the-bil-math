@@ -56,12 +56,15 @@ void main() {
     expect(evaluasi(pertama, periodeContoh)['fokus'], '5');
     expect(tester.takeException(), isNull);
 
-    // Kembali ke akar, lalu ubah nama lewat tab Profil.
+    // Kembali ke akar, buka kalender, lalu ubah nama lewat tab Profil.
     tester
         .state<NavigatorState>(find.byType(Navigator))
         .popUntil((r) => r.isFirst);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Kalender'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kelas 5 Sore'), findsWidgets);
     await tester.tap(find.bySemanticsLabel('Profil'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'Guru Pengganti');

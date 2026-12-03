@@ -43,7 +43,7 @@ class _KopSuratState extends State<KopSurat> {
           ('lembaga', 'Nama bimbel'),
           ('alamat', 'Alamat'),
           ('kontak', 'Nomor kontak'),
-          ('pimpinan', 'Nama pimpinan (untuk tanda tangan)'),
+          ('pimpinan', 'Nama pimpinan untuk tanda tangan'),
         ])
           Padding(
             padding: const EdgeInsets.only(bottom: 12),

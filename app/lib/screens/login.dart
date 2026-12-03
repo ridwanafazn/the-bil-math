@@ -82,7 +82,6 @@ class _LoginState extends State<Login> {
             autocorrect: false,
             validator: periksaEmail,
             decoration: InputDecoration(
-              hintText: 'nama@contoh.com',
               hintStyle: const TextStyle(color: C.muted),
               prefixIcon: ikonKolom(LucideIcons.mail),
               prefixIconConstraints: batasIkon,

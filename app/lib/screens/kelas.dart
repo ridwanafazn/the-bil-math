@@ -63,6 +63,7 @@ class _DataSiswaState extends State<DataSiswa> {
                     1: 'SD 4-6',
                     2: 'SMP',
                     3: 'SMA',
+                    4: 'Private',
                   },
                   onUbah: (v) => setState(() => _jenjang = v),
                 ),
