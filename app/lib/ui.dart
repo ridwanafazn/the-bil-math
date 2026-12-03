@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
-
-import 'dart:ui' show ImageFilter;
+import 'dart:ui' as ui;
 
 import 'package:flutter/cupertino.dart' show CupertinoSlidingSegmentedControl;
 import 'package:flutter/material.dart';
@@ -498,17 +497,30 @@ class NavMelayang extends StatelessWidget {
   final List<(IconData, String)> isi;
   final ValueChanged<int> onPilih;
 
-  // Seluruh area setinggi navigasi diburamkan, jadi isi halaman hanya terbaca
-  // di atasnya.
+  // Area navigasi diburamkan supaya isi halaman hanya terbaca di atasnya.
+  // Tepi atasnya bukan garis tegas: buramnya dipudarkan setinggi [_pudar].
+  static const _pudar = 28.0;
+
   @override
-  Widget build(BuildContext context) => ClipRect(
-    child: BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-      child: ColoredBox(
-        color: C.surface.withValues(alpha: .72),
-        child: SafeArea(
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: ClipRect(
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              // Digambar di lapisan buram itu sendiri, jadi maskernya ikut
+              // memudarkan hasil buramnya.
+              child: const CustomPaint(
+                painter: _TepiPudar(_pudar),
+                size: Size.infinite,
+              ),
+            ),
+          ),
+        ),
+        SafeArea(
           top: false,
-          minimum: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+          minimum: const EdgeInsets.fromLTRB(20, _pudar, 20, 14),
           child: Container(
             height: 62,
             padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -533,9 +545,9 @@ class NavMelayang extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    ),
-  );
+      ],
+    );
+  }
 
   Widget _tab(BuildContext context, int i, IconData ikon, String label) {
     final aktif = i == terpilih;
@@ -593,6 +605,40 @@ class NavMelayang extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Memudarkan tepi atas bidang buram: dari tembus pandang menjadi penuh.
+class _TepiPudar extends CustomPainter {
+  const _TepiPudar(this.tinggi);
+  final double tinggi;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Naik pelan di kedua ujung supaya tidak ada garis yang terlihat.
+    const letak = [0.0, .25, .5, .75, 1.0];
+    const kadar = [0.0, .16, .5, .84, 1.0];
+    Shader naik(Color warna) => ui.Gradient.linear(
+      Offset.zero,
+      Offset(0, tinggi),
+      [for (final k in kadar) warna.withValues(alpha: warna.a * k)],
+      letak,
+    );
+    final kotak = Offset.zero & size;
+    canvas
+      ..drawRect(
+        kotak,
+        Paint()
+          ..blendMode = BlendMode.dstIn
+          ..shader = naik(Colors.black),
+      )
+      ..drawRect(
+        kotak,
+        Paint()..shader = naik(C.surface.withValues(alpha: .72)),
+      );
+  }
+
+  @override
+  bool shouldRepaint(_TepiPudar lama) => lama.tinggi != tinggi;
 }
 
 /// Dua huruf depan nama, untuk avatar.

@@ -175,7 +175,7 @@ class _Sinkron extends StatelessWidget {
                 (s.terakhir == null
                     ? 'Belum sinkron sejak aplikasi dibuka.'
                     : 'Sinkron terakhir pukul ${jamPendek(s.terakhir!)}. '
-                          'Otomatis tiap satu menit.');
+                          'Perubahan terkirim otomatis.');
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Column(

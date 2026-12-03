@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:printing/printing.dart';
 import 'package:the_bil_math/data.dart';
 import 'package:the_bil_math/db.dart';
 import 'package:the_bil_math/main.dart';
@@ -64,7 +65,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Kalender'));
     await tester.pumpAndSettle();
-    expect(find.text('Kelas 5 Sore'), findsWidgets);
+    expect(find.text(jadwalHariIni.first.nama), findsWidgets);
+
     await tester.tap(find.bySemanticsLabel('Profil'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'Guru Pengganti');
@@ -79,5 +81,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Guru Pengganti'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    // Pratinjau PDF baru dibuat setelah ikon mata ditekan.
+    await tester.tap(find.bySemanticsLabel('Cetak'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PdfPreview), findsNothing);
+    await tester.tap(find.byTooltip('Lihat pratinjau'));
+    await tester.pump();
+    expect(find.byType(PdfPreview), findsOneWidget);
   });
 }

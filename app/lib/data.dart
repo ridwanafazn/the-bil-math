@@ -63,51 +63,25 @@ const _nama = [
   'Hafiz Ramadhan',
   'Intan Permata',
   'Jihan Aulia',
-  'Kevin Pratama',
-  'Laras Ayu',
-  'Muhammad Alif',
-  'Nadia Safitri',
-  'Oki Setiawan',
-  'Putri Amelia',
-  'Qori Hasanah',
-  'Raka Aditya',
-  'Salsa Maharani',
-  'Teguh Wibowo',
-  'Umi Kalsum',
-  'Vino Saputra',
-  'Wulan Sari',
-  'Yoga Firmansyah',
 ];
 
-/// Jadwal contoh: hari (1 = Senin) dan jam mulai.
-const _tiapHari = [1, 2, 3, 4, 5, 6, 7];
+/// Jadwal contoh: hari (1 = Senin) dan jam mulai. Tiap hari ada satu atau dua
+/// kelas.
 const jadwalMingguan = <String, (List<int>, String)>{
-  'Kelas 5 Sore': (_tiapHari, '15.00'),
-  'Kelas 8 A': (_tiapHari, '16.30'),
-  'Kelas 11 UTBK': (_tiapHari, '18.30'),
-  'Kelas 2 Pelangi': ([1], '19.30'),
-  'Kelas 7 B': ([2], '19.30'),
-  'Private Matematika': ([3, 5], '19.30'),
-  'Private Bahasa Inggris': ([4], '19.30'),
-  'Private UTBK': ([6], '20.00'),
+  'Kelas 2 Pelangi': ([1, 4], '15.00'),
+  'Kelas 5 Sore': ([2, 5], '15.00'),
+  'Kelas 8 A': ([1, 4], '16.30'),
+  'Kelas 11 UTBK': ([2, 6], '18.30'),
+  'Private Matematika': ([3, 5, 7], '19.30'),
 };
 
+/// Satu kelas per jenjang, masing-masing dua siswa.
 List<Kelas> jadwalContoh() => [
-  Kelas('Kelas 5 Sore', 'Matematika', 'Pecahan campuran', 24),
-  Kelas('Kelas 8 A', 'IPA', 'Sistem pencernaan', 18),
-  Kelas('Kelas 11 UTBK', 'Penalaran', 'Silogisme', 12),
-  Kelas('Kelas 1 Ceria', 'Calistung', 'Membaca suku kata', 9, 3),
-  Kelas('Kelas 2 Pelangi', 'Tematik', 'Lingkungan sekitar', 11, 7),
-  Kelas('Kelas 3 Cendekia', 'Tematik', 'Perkalian dasar', 13, 11),
-  Kelas('Kelas 4 Pagi', 'Matematika', 'KPK dan FPB', 15, 2),
-  Kelas('Kelas 6 Intensif', 'IPA', 'Tata surya', 17, 9),
-  Kelas('Kelas 7 B', 'Bahasa Inggris', 'Simple present', 14, 5),
-  Kelas('Kelas 9 A', 'Matematika', 'Persamaan kuadrat', 19, 13),
-  Kelas('Kelas 10 IPA', 'Fisika', 'Gerak lurus', 10, 4),
-  Kelas('Kelas 12 UTBK', 'Literasi', 'Ide pokok', 16, 8),
-  Kelas('Private Matematika', 'Matematika', 'Aljabar dasar', 2, 15),
-  Kelas('Private Bahasa Inggris', 'Bahasa Inggris', 'Percakapan harian', 3, 18),
-  Kelas('Private UTBK', 'Penalaran', 'Latihan soal', 1, 22),
+  Kelas('Kelas 2 Pelangi', 'Tematik', 'Lingkungan sekitar', 2),
+  Kelas('Kelas 5 Sore', 'Matematika', 'Pecahan campuran', 2, 2),
+  Kelas('Kelas 8 A', 'IPA', 'Sistem pencernaan', 2, 4),
+  Kelas('Kelas 11 UTBK', 'Penalaran', 'Silogisme', 2, 6),
+  Kelas('Private Matematika', 'Matematika', 'Aljabar dasar', 2, 8),
 ];
 
 /// Kelas yang dijadwalkan pada satu tanggal, urut jam.
@@ -255,7 +229,7 @@ Map<String, String> biodata(Baris s) {
     // Nomor sengaja tidak mungkin dipakai orang.
     'wa': '0800-0000-${(urut * 100 + n + 1).toString().padLeft(4, '0')}',
     'tglMasuk': '2026-07-${dua(benih % 20 + 1)}',
-    'status': benih % 17 == 5 ? 'Cuti' : 'Aktif',
+    'status': 'Aktif',
   });
 }
 

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versi | 3.0 (menggantikan PRD v2 .docx) |
+| Versi | 3.1 (menggantikan PRD v2 .docx) |
 | Tanggal | 3 Desember 2026 |
 | Status | Disetujui untuk mulai F0 |
 | Dokumen terkait | [TRD](TRD.md) · [ERD](ERD.md) · [Design](DESIGN.md) · [Roadmap](ROADMAP.md) |
@@ -48,13 +48,14 @@ Satu akun bisa admin sekaligus mengajar. Admin melihat semua menu guru plus menu
 | SD Kelas Atas | 4, 5, 6 | Matematika, IPA, Bahasa Indonesia, Bahasa Inggris |
 | SMP | 7, 8, 9 | Reguler atau per mapel |
 | SMA / SMK | 10, 11, 12 | Peminatan IPA / IPS / Kejuruan, Persiapan UTBK |
+| Private | Tanpa tingkat | Kelas perorangan atau kelompok sangat kecil, mapel bebas |
 
-Jenjang tetap (4 pilihan). Kelas dan mapel bisa ditambah admin. Satu "kelas bimbel" adalah rombongan belajar, misalnya "SD Atas – Kelas 5 Sore", tidak harus sama dengan kelas sekolah formal siswa.
+Jenjang tetap (5 pilihan). Kelas dan mapel bisa ditambah admin. Satu "kelas bimbel" adalah rombongan belajar, misalnya "SD Atas – Kelas 5 Sore", tidak harus sama dengan kelas sekolah formal siswa.
 
 ## 6. Fitur
 
 ### 6.1 Masuk dan sesi
-- Login email + kata sandi. Akun guru dibuat oleh admin, tidak ada daftar mandiri.
+- Login email + kata sandi. Guru bisa mendaftar sendiri dengan verifikasi kode email, lalu menunggu persetujuan admin sebelum bisa membaca data.
 - Login pertama wajib online. Setelah itu aplikasi tetap bisa dibuka tanpa sinyal.
 - Lupa kata sandi: admin mengatur ulang dari menu Guru.
 
@@ -63,7 +64,7 @@ Jenjang tetap (4 pilihan). Kelas dan mapel bisa ditambah admin. Satu "kelas bimb
 ### 6.2 Beranda guru
 - Nama guru dan status sinkron (tersinkron / ada N perubahan menunggu / offline).
 - **Jadwal hari ini**: daftar kelas yang diajar hari ini beserta jam, dengan tanda sudah diisi atau belum. Ketuk untuk langsung ke Input Harian kelas itu.
-- Empat pintasan jenjang: SD Bawah, SD Atas, SMP, SMA/SMK.
+- Lima pintasan jenjang: SD Bawah, SD Atas, SMP, SMA dan SMK, Private.
 - Ringkasan kecil: jumlah kelas yang diampu, jumlah siswa aktif.
 - Tombol ke Pusat Cetak.
 
@@ -76,7 +77,7 @@ Kolom: NIS bimbel, nama lengkap, jenis kelamin, tempat lahir, tanggal lahir, kel
 - Selama siswa baru belum tersinkron, NIS tampil "menunggu sinkron".
 - Cari dengan nama atau NIS, saring per jenjang/kelas/status.
 - Nomor WA disimpan dalam format `62…`; input `08…` diubah otomatis.
-- Guru bisa melihat siswa di kelasnya. Hanya admin yang bisa tambah, ubah, atau hapus.
+- Guru dan admin bisa tambah, ubah, dan hapus siswa. Hapus bersifat lunak: riwayat pertemuannya tetap ada. Guru dibatasi pada kelasnya sendiri.
 
 **Diterima jika:** pencarian "sit" menampilkan "Siti Aisyah" dalam waktu kurang dari 300 ms untuk 500 siswa.
 
@@ -117,7 +118,7 @@ Alur: pilih kelas → siswa → periode (bulanan atau semester).
 | 3 | **Rapor nilai** | Per siswa; mingguan / bulanan / semester | Kop, identitas, tabel (Mapel, Materi, Nilai, Predikat, Rata-rata kelas), grafik tren nilai, rekap kehadiran singkat, catatan guru, tanda tangan pimpinan + guru |
 | 4 | **Laporan perkembangan** | Per siswa; bulanan / semester | Kop, identitas, 4 skor sikap belajar, materi dikuasai vs perlu pendalaman, rekomendasi untuk ortu, tanda tangan |
 
-Layar pratinjau punya empat aksi:
+Pratinjau tidak dibuat otomatis; dibuka lewat ikon mata supaya layar tetap ringan. Layar cetak punya empat aksi:
 1. **Cetak** lewat layanan cetak Android (Wi-Fi, Bluetooth, OTG, sesuai printer).
 2. **Simpan** ke `Download/TheBilMath/…`.
 3. **Cetak satu kelas**: PDF untuk semua siswa di kelas itu, satu file per siswa, ditambah satu file gabungan untuk dicetak sekaligus. Ada progres dan tombol batal.
@@ -149,6 +150,9 @@ Aturan isi:
 
 Izin notifikasi diminta saat guru pertama kali membuka jadwal, dengan penjelasan satu kalimat, bukan saat aplikasi pertama dibuka. Setiap jenis notifikasi bisa dimatikan sendiri-sendiri.
 
+### 6.9 Kalender
+Kalender bulanan berisi riwayat pertemuan yang tersimpan dan jadwal ke depan. Ketuk tanggal untuk melihat kelasnya, ketuk kelas untuk membuka atau mengoreksi isian tanggal itu.
+
 ## 7. Kebutuhan non-fungsional
 
 - **Offline penuh** untuk semua alur guru. Data tersimpan di HP dulu, terkirim otomatis saat ada sinyal.
@@ -167,6 +171,10 @@ Izin notifikasi diminta saat guru pertama kali membuka jadwal, dengan penjelasan
 ## 9. Pertanyaan terbuka
 
 Lihat [HANDOFF.md](HANDOFF.md#pertanyaan-untuk-pemilik-bimbel). Jawaban mengubah isi kop, ambang predikat, dan jumlah kelas awal, bukan arsitektur.
+
+## Perubahan di v3.1
+
+Permintaan pemilik proyek, 3 Desember 2026: jenjang Private, kalender, guru boleh mengelola siswa, daftar mandiri dengan persetujuan admin, pratinjau cetak lewat ikon mata.
 
 ## Perubahan dari PRD v2
 

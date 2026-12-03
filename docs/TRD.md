@@ -7,6 +7,20 @@
 | Dasar | [PRD](PRD.md) v3.0 |
 | Dokumen terkait | [ERD](ERD.md) · [Design](DESIGN.md) · [Focus phase](FOCUS-PHASE.md) |
 
+## 0. Keadaan prototipe
+
+Dokumen ini rancangan tujuan. Yang berlaku di kode per 3 Desember 2026:
+
+| Bagian | Sekarang |
+|---|---|
+| State dan navigasi | `ValueNotifier` dan `Navigator` biasa, tanpa Riverpod atau go_router |
+| Struktur | `app/lib/` datar: `data.dart`, `db.dart`, `sinkron.dart`, `ui.dart`, `screens/`, `pdf/` |
+| Database lokal | Drift, nama `bilmath2`, `schemaVersion` 1. Antrean kirim dan cursor menumpang di tabel `draft_sesi` |
+| Sinkron | Satu tabel dokumen `catatan_sinkron`, upsert dan tarik per `server_seq`, tanpa RPC, Realtime, atau kerja latar |
+| Waktu sinkron | Kirim 5 detik setelah simpan; tarik saat dibuka, saat kembali, dan tiap 5 menit selagi di layar; tombol manual |
+
+Alasan waktunya: data guru paling perlu cepat sampai sesaat setelah disimpan, sedangkan perubahan orang lain jarang, jadi menarik tiap menit hanya membuang baterai dan kuota.
+
 ## 1. Gambaran arsitektur
 
 ```

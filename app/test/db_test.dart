@@ -30,7 +30,7 @@ void main() {
   test('draf dan simpanan bertahan setelah aplikasi ditutup', () async {
     await buka((d) async {
       final k = (await d.muat(hari)).first;
-      expect([k.siswa.length, k.tersimpan, k.berubah], [24, false, false]);
+      expect([k.siswa.length, k.tersimpan, k.berubah], [2, false, false]);
       k.siswa[0].skor = '85';
       k.siswa[1].hadir = Hadir.s;
       k.siswa[1].catatan = 'demam';
@@ -53,7 +53,7 @@ void main() {
       final lagi = (await d.muat(hari)).first;
       expect(lagi.siswa[0].skor, '90');
       expect(await d.select(d.tabelSesi).get(), hasLength(1));
-      expect(await d.select(d.tabelSesiSiswa).get(), hasLength(24));
+      expect(await d.select(d.tabelSesiSiswa).get(), hasLength(2));
     });
   });
 
@@ -63,7 +63,7 @@ void main() {
       k.siswa[0].skor = '70';
       await d.simpan(k, hari);
       final besok = await d.muat('2026-12-04');
-      expect(besok, hasLength(15));
+      expect(besok, hasLength(5));
       expect([besok.first.tersimpan, besok.first.siswa[0].skor], [false, '']);
     });
   });
@@ -78,7 +78,7 @@ void main() {
       final k = (await d.muat(hari)).first;
       expect(
         [k.siswa.length, k.siswa.last.nama, k.berubah],
-        [25, 'Siswa Baru', false],
+        [3, 'Siswa Baru', false],
       );
       expect((await d.bacaArsip())['bio|${k.siswa.last.id}'], {
         'ortu': 'Ibu Uji',
@@ -112,16 +112,19 @@ void main() {
     ka.siswa[1].hadir = Hadir.i;
     await a.simpan(ka, hari);
     final baru = await a.tambahSiswa(ka, 'Siswa Pindahan');
-    final dihapus = ka.siswa[2].nama;
-    await a.hapusSiswa(ka, ka.siswa[2]);
     await kirim(a, b);
     expect(await a.antrean(), isEmpty);
 
-    final kb = (await b.muat(hari)).first;
+    var kb = (await b.muat(hari)).first;
     expect(
       [kb.siswa[0].skor, kb.siswa[1].hadir, kb.siswa.last.id],
       ['88', Hadir.i, baru.id],
     );
+
+    final dihapus = ka.siswa[1].nama;
+    await a.hapusSiswa(ka, ka.siswa[1]);
+    await kirim(a, b);
+    kb = (await b.muat(hari)).first;
     expect(kb.siswa.map((s) => s.nama), isNot(contains(dihapus)));
 
     // Perubahan yang belum terkirim tidak ditimpa data server.
@@ -135,59 +138,48 @@ void main() {
     expect((await b.muat(hari)).first.siswa[0].skor, '95');
   });
 
-  test('data lama ber-id acak dipindah ke id tetap tanpa hilang', () async {
-    await buka((d) async {
-      await d
-          .into(d.tabelKelas)
-          .insert(
-            TabelKelasCompanion.insert(
-              id: '11111111-1111-7111-8111-111111111111',
-              nama: 'Kelas 5 Sore',
-              jam: '15.00',
-              mapel: 'Matematika',
-              materi: 'Pecahan',
-              urutan: 0,
-            ),
-          );
-      const siswa = '22222222-2222-7222-8222-222222222222';
-      await d
-          .into(d.tabelSiswa)
-          .insert(
-            TabelSiswaCompanion.insert(
-              id: siswa,
-              kelasId: '11111111-1111-7111-8111-111111111111',
-              nama: 'Aisyah Putri',
-              urutan: 0,
-            ),
-          );
-      await d
-          .into(d.tabelDraf)
-          .insert(
-            TabelDrafCompanion.insert(
-              kunci: 'arsip:bio|$siswa',
-              isi: '{"ortu":"Ibu Lama"}',
-            ),
-          );
-      final k = (await d.muat(hari)).first;
-      expect(k.siswa.first.id, isNot(siswa));
-      expect((await d.bacaArsip())['bio|${k.siswa.first.id}'], {
-        'ortu': 'Ibu Lama',
-      });
-      expect(await d.antrean(), contains('arsip:bio|${k.siswa.first.id}'));
-    });
-  });
-
-  test('riwayat contoh diisi sekali dan tidak dikirim', () async {
+  test('dokumen server untuk kelas yang tidak dikenal diabaikan', () async {
     final d = Db(NativeDatabase.memory());
     addTearDown(d.close);
     await d.muat(hari);
-    await d.isiRiwayatContoh(DateTime.parse(hari));
-    final jumlah = (await d.riwayat()).length;
-    await d.isiRiwayatContoh(DateTime.parse(hari));
-    expect(jumlah, greaterThan(30));
-    expect((await d.riwayat()).length, jumlah);
-    expect((await d.riwayat()).where((p) => p.tanggal == hari), isEmpty);
-    expect(await d.antrean(), isEmpty);
+    await d.terima('sesi:kelas-lama|$hari', {
+      'siswa': {
+        'x': ['H', 80, ''],
+      },
+    });
+    await d.terima('arsip:siswa|x', {
+      'kelasId': 'kelas-lama',
+      'nama': 'Siswa Lama',
+      'urutan': '0',
+    });
+    expect(await d.riwayat(), isEmpty);
+    expect(await d.select(d.tabelSiswa).get(), hasLength(10));
+    expect(await d.bacaArsip(), isEmpty);
+  });
+
+  test('tiap simpanan memberi tanda untuk segera dikirim', () async {
+    final d = Db(NativeDatabase.memory());
+    addTearDown(d.close);
+    final k = (await d.muat(hari)).first;
+    final sebelum = adaPerubahan.value;
+    await d.simpanDraf(k, hari); // draf tidak dikirim
+    expect(adaPerubahan.value, sebelum);
+    await d.simpan(k, hari);
+    expect(adaPerubahan.value, sebelum + 1);
+  });
+
+  test('data contoh: satu kelas per jenjang, jadwal harian sedikit', () {
+    expect(
+      [for (var j = 0; j < namaJenjang.length; j++) kelasDiJenjang(j).length],
+      [1, 1, 1, 1, 1],
+    );
+    expect(semuaKelas.map((k) => k.siswa.length), everyElement(2));
+    for (var hariKe = 0; hariKe < 7; hariKe++) {
+      expect(
+        jadwalPada(DateTime(2026, 11, 30 + hariKe)).length,
+        inInclusiveRange(1, 2),
+      );
+    }
   });
 
   test('tanggal bahasa Indonesia', () {

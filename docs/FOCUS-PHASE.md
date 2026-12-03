@@ -1,6 +1,6 @@
 # Focus phase — F0 Fondasi (+ pembuka F1)
 
-Status: **belum dimulai** · Update file ini setiap tugas selesai (centang + catatan singkat).
+Status: **tidak dipakai sebagai urutan kerja.** Prototipe sudah dibuat dengan urutan lain; ikuti [tabel urutan lanjutan](ROADMAP.md#urutan-lanjutan-dari-kondisi-sekarang) dan lihat [HANDOFF](HANDOFF.md#status-saat-ini). Daftar di bawah disimpan sebagai rincian rencana awal.
 
 Aturan main:
 - Kerjakan berurutan. Satu tugas = satu commit (atau PR kecil).

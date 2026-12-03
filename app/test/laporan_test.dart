@@ -12,7 +12,7 @@ void main() {
   });
 
   test('empat laporan jadi PDF, termasuk cetak sekelas', () async {
-    final kelas = jadwalHariIni.first;
+    final kelas = semuaKelas.first;
     // PDF_OUT=<folder> menyimpan hasilnya untuk diperiksa mata.
     final out = Platform.environment['PDF_OUT'];
     for (final jenis in Laporan.values) {
@@ -29,11 +29,15 @@ void main() {
       }
     }
     final sekelas = await buatPdf(Laporan.rapor, kelas);
-    expect(sekelas.length, greaterThan(20000));
+    // Satu lembar per siswa.
+    expect(
+      String.fromCharCodes(sekelas),
+      contains('/Count ${kelas.siswa.length}'),
+    );
   });
 
   test('nama berkas', () {
-    final k = jadwalHariIni.first;
+    final k = semuaKelas.first;
     expect(
       namaFile(Laporan.rapor, k, siswa: k.siswa.first),
       'Rapor_Aisyah-Putri_2026-11.pdf',

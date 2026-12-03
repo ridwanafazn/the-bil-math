@@ -13,6 +13,9 @@ import 'data.dart';
 
 part 'db.g.dart';
 
+/// Bertambah tiap ada perubahan baru yang perlu dikirim ke server.
+final adaPerubahan = ValueNotifier<int>(0);
+
 class TabelKelas extends Table {
   @override
   String get tableName => 'kelas';
@@ -86,7 +89,9 @@ class Db extends _$Db {
     : super(
         e ??
             driftDatabase(
-              name: 'bilmath',
+              // Nama dinaikkan saat data contoh diganti: aplikasi mulai dari
+              // kosong, berkas lama dibiarkan di perangkat.
+              name: 'bilmath2',
               web: DriftWebOptions(
                 sqlite3Wasm: Uri.parse('sqlite3.wasm'),
                 driftWorker: Uri.parse('drift_worker.js'),
@@ -215,7 +220,6 @@ class Db extends _$Db {
   /// Menambah kelas contoh yang belum ada, tanpa menyentuh yang sudah ada.
   /// Id-nya diturunkan dari nama, supaya sama di semua HP saat sinkron.
   Future<void> _isiContoh() => transaction(() async {
-    await _samakanId();
     final ada = {for (final k in await select(tabelKelas).get()) k.nama};
     for (final (i, k) in jadwalContoh().indexed) {
       if (ada.contains(k.nama)) continue;
@@ -243,109 +247,15 @@ class Db extends _$Db {
     }
   });
 
+  /// Versi 2: id data contoh lama di server tidak cocok lagi, jadi diabaikan.
   static String _idTetap(String nama) =>
-      const Uuid().v5(Namespace.url.value, 'thebilmath/$nama');
+      const Uuid().v5(Namespace.url.value, 'thebilmath/2/$nama');
 
-  /// Sekali saja untuk pemasangan sebelum ada sinkron: id acak diganti id
-  /// tetap, dan isian yang sudah ada masuk antrean kirim.
-  Future<void> _samakanId() async {
-    final ganti = <String, String>{};
-    final contoh = {for (final k in jadwalContoh()) k.nama: k};
-    for (final k in await select(tabelKelas).get()) {
-      final c = contoh[k.nama];
-      final idKelas = _idTetap('kelas/${k.nama}');
-      if (c == null || k.id == idKelas) continue;
-      ganti[k.id] = idKelas;
-      await (update(tabelKelas)..where((t) => t.id.equals(k.id))).write(
-        TabelKelasCompanion(id: Value(idKelas)),
-      );
-      await (update(tabelSiswa)..where((t) => t.kelasId.equals(k.id))).write(
-        TabelSiswaCompanion(kelasId: Value(idKelas)),
-      );
-      await (update(tabelSesi)..where((t) => t.kelasId.equals(k.id))).write(
-        TabelSesiCompanion(kelasId: Value(idKelas)),
-      );
-      for (final s in await (select(
-        tabelSiswa,
-      )..where((t) => t.kelasId.equals(idKelas))).get()) {
-        // Siswa tambahan (di luar contoh) tetap memakai id lamanya.
-        if (s.urutan >= c.siswa.length) continue;
-        final idSiswa = _idTetap('siswa/${k.nama}/${s.urutan}');
-        ganti[s.id] = idSiswa;
-        await (update(tabelSiswa)..where((t) => t.id.equals(s.id))).write(
-          TabelSiswaCompanion(id: Value(idSiswa)),
-        );
-        await (update(tabelSesiSiswa)..where((t) => t.siswaId.equals(s.id)))
-            .write(TabelSesiSiswaCompanion(siswaId: Value(idSiswa)));
-      }
-    }
-    if (ganti.isEmpty) return;
-    ganti['Semester Ganjil 2026/2027'] = 'Semester Ganjil 2026-2027';
-    final uuid = RegExp(
-      r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
-      r'|Semester Ganjil 2026/2027',
-    );
-    String baru(String s) =>
-        s.replaceAllMapped(uuid, (m) => ganti[m[0]] ?? m[0]!);
-    for (final r in await select(tabelDraf).get()) {
-      final kunci = baru(r.kunci);
-      await (delete(tabelDraf)..where((t) => t.kunci.equals(r.kunci))).go();
-      await into(tabelDraf).insertOnConflictUpdate(
-        TabelDrafCompanion.insert(kunci: kunci, isi: baru(r.isi)),
-      );
-      if (kunci.startsWith('arsip:')) await _antre(kunci);
-    }
-    for (final s in await select(tabelSesi).get()) {
-      await _antre('sesi:${s.kelasId}|${s.tanggal}');
-    }
-  }
-
-  /// Riwayat dua minggu terakhir untuk mengisi kalender selama masa contoh.
-  /// Hanya sekali, tidak menimpa, dan tidak dikirim ke server.
-  Future<void> isiRiwayatContoh(DateTime hariIni) => transaction(() async {
-    const tanda = 'contoh:riwayat';
-    final sudah = await (select(
-      tabelDraf,
-    )..where((t) => t.kunci.equals(tanda))).getSingleOrNull();
-    if (sudah != null) return;
-    final kelas = {
-      for (final k in await select(tabelKelas).get()) k.nama: k.id,
-    };
-    final murid = await select(tabelSiswa).get();
-    for (var mundur = 1; mundur <= 14; mundur++) {
-      final t = DateTime(hariIni.year, hariIni.month, hariIni.day - mundur);
-      final tanggal = kunciTanggal(t);
-      for (final (no, k) in jadwalPada(t).indexed) {
-        final kelasId = kelas[k.nama];
-        if (kelasId == null || await _sesi(kelasId, tanggal) != null) continue;
-        final sesiId = _idTetap('sesi/$kelasId/$tanggal');
-        await into(tabelSesi).insert(
-          TabelSesiCompanion.insert(
-            id: sesiId,
-            kelasId: kelasId,
-            tanggal: tanggal,
-          ),
-        );
-        for (final s in murid.where((s) => s.kelasId == kelasId)) {
-          final hadir = hadirContoh(s.urutan, mundur + no);
-          await into(tabelSesiSiswa).insert(
-            TabelSesiSiswaCompanion.insert(
-              id: _idTetap('baris/$sesiId/${s.id}'),
-              sesiId: sesiId,
-              siswaId: s.id,
-              hadir: hadir.kode,
-              skor: Value(
-                hadir == Hadir.h ? nilaiContoh(s.urutan, mundur) : null,
-              ),
-              catatan: '',
-            ),
-          );
-        }
-      }
-    }
-    await into(tabelDraf)
-        .insert(TabelDrafCompanion.insert(kunci: tanda, isi: ''));
-  });
+  Future<bool> _adaKelas(String id) async =>
+      await (select(
+        tabelKelas,
+      )..where((t) => t.id.equals(id))).getSingleOrNull() !=
+      null;
 
   /// Semua pertemuan yang tersimpan, untuk kalender.
   Future<List<Pertemuan>> riwayat() async {
@@ -367,9 +277,15 @@ class Db extends _$Db {
 
   // ---- Antrean sinkron. Dokumen: "arsip:<kunci>" atau "sesi:<kelas>|<tgl>".
 
-  Future<void> _antre(String dokumen) => into(tabelDraf).insertOnConflictUpdate(
-    TabelDrafCompanion.insert(kunci: 'antre:$dokumen', isi: const Uuid().v7()),
-  );
+  Future<void> _antre(String dokumen) async {
+    await into(tabelDraf).insertOnConflictUpdate(
+      TabelDrafCompanion.insert(
+        kunci: 'antre:$dokumen',
+        isi: const Uuid().v7(),
+      ),
+    );
+    adaPerubahan.value++;
+  }
 
   /// Dokumen yang belum terkirim, beserta penanda versinya.
   Future<Map<String, String>> antrean() async => {
@@ -413,6 +329,10 @@ class Db extends _$Db {
       transaction(() async {
         if ((await antrean()).containsKey(nama)) return;
         if (nama.startsWith('arsip:')) {
+          if (nama.startsWith('arsip:siswa|') &&
+              !await _adaKelas('${isi['kelasId']}')) {
+            return;
+          }
           await into(tabelDraf).insertOnConflictUpdate(
             TabelDrafCompanion.insert(kunci: nama, isi: jsonEncode(isi)),
           );
@@ -430,6 +350,7 @@ class Db extends _$Db {
         }
         if (!nama.startsWith('sesi:')) return;
         final [kelasId, tanggal] = nama.substring(5).split('|');
+        if (!await _adaKelas(kelasId)) return;
         final lama = await _sesi(kelasId, tanggal);
         final sesiId = lama?.id ?? _idTetap('sesi/$kelasId/$tanggal');
         if (lama == null) {
@@ -555,8 +476,6 @@ String tanggalIsian = kunciTanggal(DateTime.now());
 
 Future<void> siapkanData() async {
   tanggalIsian = kunciTanggal(DateTime.now());
-  await db.muat(tanggalIsian); // memastikan kelas contoh sudah ada
-  await db.isiRiwayatContoh(DateTime.now());
   final kelas = await db.muat(tanggalIsian);
   for (final k in kelas) {
     k.jam = jadwalMingguan[k.nama]?.$2 ?? '';

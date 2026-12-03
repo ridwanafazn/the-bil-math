@@ -35,21 +35,19 @@ void main() {
 
     await ketuk('8');
     await ketuk('5'); // siswa 1 = 85, pindah
-    await ketuk('Izin'); // siswa 2 izin, pindah
-    await ketuk('9');
-    await ketuk('0'); // siswa 3 = 90
-    final s = jadwalHariIni.first.siswa;
-    expect([s[0].skor, s[1].hadir, s[2].skor], ['85', Hadir.i, '90']);
+    await ketuk('Izin'); // siswa 2 izin
+    final kelas = jadwalHariIni.first;
+    final s = kelas.siswa;
+    expect([s[0].skor, s[1].hadir], ['85', Hadir.i]);
 
     await ketuk('Simpan semua');
-    expect(jadwalHariIni.first.tersimpan, isTrue);
+    expect(kelas.tersimpan, isTrue);
     // Yang tersimpan sama dengan yang diketik, dibaca ulang dari database.
-    final ulang = (await db.muat(tanggalIsian)).first.siswa;
-    expect(
-      [ulang[0].skor, ulang[1].hadir, ulang[2].skor],
-      ['85', Hadir.i, '90'],
-    );
-    expect(find.text('Kelas 8 A'), findsWidgets);
+    final ulang = (await db.muat(tanggalIsian))
+        .firstWhere((k) => k.nama == kelas.nama)
+        .siswa;
+    expect([ulang[0].skor, ulang[1].hadir], ['85', Hadir.i]);
+    expect(find.text(kelas.nama), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 }

@@ -70,10 +70,10 @@ Pola iOS dipakai di Android: judul besar, daftar berkelompok, segmented control 
 - Jarak kelipatan 4. Tepi layar 16–20.
 - Radius: tombol dan kolom isian akun berbentuk pil penuh, keypad 12, kolom catatan 14, kelompok daftar 14, kartu beranda 16, lembar layar akun 28.
 - Daftar sejenis disatukan dalam satu bidang putih dengan pembatas menjorok 16, bukan kartu per baris.
-- Bayangan hanya untuk: panel input bawah, tombol keypad (1), kartu beranda, dan lembar pratinjau A4.
+- Bayangan hanya untuk: panel input bawah, tombol keypad, kartu beranda, navigasi melayang, dan lembar pratinjau A4.
 - Setiap sentuhan terlihat: riak halus, tombol mengecil ke 96%, getar ringan, dan putaran di tombol selama prosesnya berjalan (`TombolAksi` di `app/lib/ui.dart`).
 - Ikon: Lucide (`lucide_icons_flutter`), 18–24 dp.
-- Komponen: `CupertinoSlidingSegmentedControl`, `CupertinoTabBar`, `CupertinoActivityIndicator`; tombol, bottom sheet, dan snackbar tetap dari Flutter Material dengan tema di atas.
+- Komponen: `CupertinoSlidingSegmentedControl`, `NavMelayang`, `CupertinoActivityIndicator`; tombol, bottom sheet, dan snackbar tetap dari Flutter Material dengan tema di atas.
 
 ## 5. Gerak
 
@@ -110,30 +110,35 @@ Aturan pindah otomatis: setelah dua digit, kecuali "10" (menunggu kemungkinan 10
 Hasilnya, nilai satu siswa cukup dua ketukan tanpa menyentuh daftar.
 
 ### Kartu kelas berikutnya
-Satu-satunya bidang berwarna di beranda: kartu `primary` berisi nama kelas, jam, mapel, jumlah siswa, dan tombol putih "Isi absensi dan nilai". Di atasnya judul besar dengan tanggal, nama guru, dan status sinkron.
+Kepala beranda bidang `primary` rata berisi tanggal, nama guru, tiga angka, tombol sinkron, dan avatar. Di bawahnya kartu putih kelas berikutnya: nama, jam, mapel, jumlah siswa, dan tombol "Isi absensi dan nilai".
 
 ### Splash dan layar akun
 Splash sistem Android hanya warna `primary` tanpa ikon, supaya tidak ada gambar yang terpotong masker. Setelah itu splash Flutter merakit logo (±1,2 detik): bulatan putih muncul, angka 1 turun, angka 0 menggelinding masuk, lalu nama bimbel. "Kurangi animasi" menampilkan hasil akhirnya langsung.
 
-Masuk, daftar, kode, dan menunggu memakai satu kerangka (`app/lib/screens/layar_auth.dart`): kepala biru dengan logo dan tanda raksasa samar (warna rata, tanpa gradasi), lembar putih bersudut 28, judul di tengah, label di atas kolom, ikon di depan kolom. Kalau alamat Supabase belum diisi, formulir diganti tombol "Masuk dengan data contoh". Keluar lewat avatar di beranda.
+Masuk, daftar, kode, dan menunggu memakai satu kerangka (`app/lib/screens/layar_auth.dart`): kepala biru dengan logo dan tanda raksasa samar (warna rata, tanpa gradasi), lembar putih bersudut 28, judul di tengah, label di atas kolom, ikon di depan kolom. Kalau alamat Supabase belum diisi, formulir diganti tombol "Masuk dengan data contoh". Keluar lewat tab Profil.
 
 ### Layar Cetak
-Dari atas: judul besar, segmented control (Rapor · Evaluasi · Hadir · Induk), baris pilih Kelas dan Siswa (daftar pilihan muncul sebagai bottom sheet), pratinjau PDF asli, lalu tombol di bawah:
+Dari atas: judul besar, segmented control (Rapor · Evaluasi · Hadir · Induk), baris pilih Kelas dan Siswa (daftar pilihan muncul sebagai bottom sheet), area pratinjau, lalu tombol di bawah.
+
+Area pratinjau awalnya hanya ikon mata "Lihat pratinjau". Menggambar PDF itu berat, jadi pratinjau dibuat setelah ikon ditekan, dan kembali ke ikon mata begitu pilihan atau datanya berubah. Tombolnya:
 - **Kirim ke orang tua** (laporan per siswa) atau **Bagikan PDF** (rekap kelas): membuka share sheet. Satu-satunya tombol utama.
 - **Cetak**: dialog cetak sistem, dari situ juga bisa disimpan sebagai PDF.
 - **Cetak sekelas** (hanya laporan per siswa): satu berkas berisi semua siswa.
 
 Tombol terkunci selama PDF dibuat. Kalau gagal: "PDF tidak bisa dibuka. Coba lagi."
 
-### Belum dibuat di prototipe (masih rancangan)
-- Data siswa, evaluasi, layar akun penuh, layar sinkron.
-- Evaluasi: sikap 1–5 sebagai lima tombol bulat, tiga kolom teks dengan kalimat siap ketuk, tombol "Simpan & lanjut".
-- Input: "Isi nilai sama untuk semua", pilih tanggal/mapel/materi, peringatan keluar sebelum simpan.
+### Kalender
+Kisi satu bulan mulai Senin. Titik biru: ada pertemuan tersimpan. Titik abu: jadwal yang belum tiba. Di bawahnya daftar kelas pada tanggal terpilih; ketuk untuk membuka input tanggal itu. Tanggal yang belum tiba tidak bisa diisi.
+
+### Belum dibuat (masih rancangan)
+- Layar sinkron berisi daftar antrean.
+- Saran nilai sikap dari kehadiran dan tombol "Simpan & lanjut" di evaluasi.
+- Input: "Isi nilai sama untuk semua", peringatan keluar sebelum simpan.
 - Keadaan kosong: ikon, satu kalimat, satu tombol.
 
 ## 7. Navigasi
 
-Navigasi bawah **melayang**: kapsul putih berjarak dari tepi kiri, kanan, dan bawah, dengan bayangan lembut. Tab terpilih melebar menampilkan ikon dan nama; lainnya ikon saja. Prototipe: **Hari ini**, **Cetak**, **Profil**. Data siswa dibuka dari beranda. Input harian dibuka sebagai layar penuh di atasnya dan tombol Kembali Android berfungsi biasa.
+Navigasi bawah **melayang**: kapsul putih berjarak dari tepi kiri, kanan, dan bawah, dengan bayangan lembut. Area di belakangnya diburamkan, dan tepi atas buramnya memudar setinggi 28 dp supaya tidak ada garis tegas. Caranya satu `BackdropFilter` yang diberi masker pudar (`_TepiPudar`); beberapa buram bertumpuk terlihat bergaris di A35 walau mulus di web. Tab terpilih melebar menampilkan ikon dan nama; lainnya ikon saja. Tab: **Hari ini**, **Kalender**, **Cetak**, **Profil**. Data siswa dibuka dari beranda. Input harian dibuka sebagai layar penuh di atasnya dan tombol Kembali Android berfungsi biasa.
 
 ## 8. Tata letak PDF (A4, margin 15 mm)
 
@@ -182,11 +187,12 @@ Teks: nama bimbel 19 pt, judul 14 pt 700, isi 10 pt, tabel 9.5 pt (rekap 8.5 pt)
 ## 9. Identitas
 
 - Tanda "Satu dan Nol" dalam bulatan putih: dipakai di splash, layar akun, beranda, dan kop PDF. Di aplikasi digambar `TandaPainter`, di PDF sebagai SVG; bentuknya sama dengan [`ikon/buat_ikon.py`](ikon/buat_ikon.py).
-- Ganti kalau pemilik punya logo resmi ([pertanyaan terbuka](HANDOFF.md#pertanyaan-untuk-pemilik-bimbel)).
+- Dinyatakan final oleh pemilik proyek, 3 Desember 2026.
 
 ## 10. Larangan (supaya tidak terasa buatan AI)
 
-- Tanpa gradient, glassmorphism, efek kaca, kilap, neon, atau bayangan berwarna tebal.
+- Tanpa gradient hiasan, glassmorphism, kilap, neon, atau bayangan berwarna tebal. Satu-satunya buram adalah area navigasi, dan pudarnya hanya untuk menghilangkan garis tepi.
+- Tanpa tanda kurung, `&`, atau `/` di teks yang dilihat pengguna.
 - Tanpa emoji sebagai ikon atau di teks UI.
 - Tanpa ilustrasi orang generik di layar kosong.
 - Tanpa sapaan lebay ("Halo, Bu Rina! 👋 Siap mengajar hari ini?"). Cukup nama dan tanggal.

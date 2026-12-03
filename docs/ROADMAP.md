@@ -2,21 +2,21 @@
 
 ## Urutan lanjutan dari kondisi sekarang
 
-Per 3 Desember 2026 prototipe sudah punya hampir semua layar PRD klien, tetapi datanya contoh dan hanya ada di satu perangkat. Urutan yang disarankan:
+Per 3 Desember 2026 prototipe sudah punya hampir semua layar PRD klien dan sinkron tahap contoh, tetapi isinya data contoh. Pengembangan sedang dijeda. Urutan yang disarankan saat dilanjutkan:
 
 | No | Tugas | Memenuhi PRD klien |
 |---|---|---|
-| 0 | Jalankan `0003_sinkron_dan_private.sql`; kumpulkan nomor kontak, ambang predikat, daftar kelas, guru, dan mapel | Prasyarat |
-| 1 | Rapor dan rekap kehadiran dihitung dari input harian: predikat, rata-rata kelas, grafik tren, matriks per tanggal, filter mingguan/bulanan/semester/rentang tanggal | §4 laporan 2 dan 3 |
-| 2 | Data induk di server dan layar admin: guru, kelas, mapel, jadwal, penugasan guru | §2B, modul 2 |
-| 3 | Sinkron contoh sudah ada; pindahkan ke tabel siswa, sesi, nilai, dan evaluasi, guru hanya melihat kelasnya | §2, offline persistence |
+| 0 | Uji sinkron dua perangkat dan kirim otomatis di HP; kumpulkan nomor kontak, ambang predikat, daftar kelas, guru, dan mapel | Prasyarat |
+| 1 | Rapor dan rekap kehadiran dihitung dari input harian: predikat, rata-rata kelas, grafik tren, matriks per tanggal, filter mingguan, bulanan, semester, rentang tanggal | §4 laporan 2 dan 3 |
+| 2 | Data induk di server dan layar admin: guru, kelas, mapel, jadwal, penugasan guru. Lebih dulu perbaiki constraint `tingkat_sesuai_jenjang` supaya jenjang `private` diterima | §2B, modul 2 |
+| 3 | Pindahkan sinkron contoh ke tabel siswa, sesi, nilai, dan evaluasi; guru hanya melihat kelasnya | §2, offline persistence |
 | 4 | Pusat cetak lengkap: simpan PDF ke HP, cetak massal satu kelas dengan progres, kirim ke WhatsApp orang tua | §4, empat tombol aksi |
 | 5 | Kop surat dengan logo, tanda tangan, kelola kalimat siap ketuk | §2B, modul 4 |
 | 6 | Ubah email dan kata sandi, lupa kata sandi | Di luar PRD klien |
 | 7 | Notifikasi pengingat | Di luar PRD klien |
-| 8 | Uji lapangan 2–3 guru, kunci tanda tangan rilis, APK rilis | Rilis |
+| 8 | Uji lapangan 2 sampai 3 guru, kunci tanda tangan rilis, APK per jenis prosesor supaya lebih kecil | Rilis |
 
-Fase F0–F6 di bawah adalah rincian aslinya; tabel ini yang menentukan urutan kerja.
+Fase F0 sampai F6 di bawah adalah rincian rencana awal; tabel ini yang menentukan urutan kerja.
 
 ## Fase
 

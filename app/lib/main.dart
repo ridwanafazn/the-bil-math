@@ -104,6 +104,7 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int tab = 0;
   Timer? _berkala;
+  Timer? _tunda;
   late final AppLifecycleListener _siklus;
 
   void _sinkron() {
@@ -112,16 +113,34 @@ class _ShellState extends State<Shell> {
     }
   }
 
+  /// Kirim beberapa detik setelah perubahan terakhir. Kalau sinkron lain
+  /// sedang berjalan, dicoba lagi sesudahnya.
+  void _kirimSegera() {
+    _tunda?.cancel();
+    _tunda = Timer(
+      const Duration(seconds: 5),
+      () => statusSinkron.value.jalan ? _kirimSegera() : _sinkron(),
+    );
+  }
+
+  /// Menarik perubahan orang lain, hanya selagi aplikasi di layar.
+  void _tarikBerkala(Timer _) {
+    final keadaan = WidgetsBinding.instance.lifecycleState;
+    if (keadaan == null || keadaan == AppLifecycleState.resumed) _sinkron();
+  }
+
   void _muatUlang() => setState(() {});
 
   @override
   void initState() {
     super.initState();
     versiData.addListener(_muatUlang);
-    // Sinkron saat dibuka, saat kembali ke aplikasi, dan tiap menit.
+    // Sinkron saat dibuka, saat kembali ke aplikasi, sesaat setelah ada
+    // perubahan, dan tiap lima menit.
     _siklus = AppLifecycleListener(onResume: _sinkron);
     if (supabaseSiap) {
-      _berkala = Timer.periodic(const Duration(minutes: 1), (_) => _sinkron());
+      adaPerubahan.addListener(_kirimSegera);
+      _berkala = Timer.periodic(const Duration(minutes: 5), _tarikBerkala);
       WidgetsBinding.instance.addPostFrameCallback((_) => _sinkron());
     }
   }
@@ -129,6 +148,8 @@ class _ShellState extends State<Shell> {
   @override
   void dispose() {
     versiData.removeListener(_muatUlang);
+    adaPerubahan.removeListener(_kirimSegera);
+    _tunda?.cancel();
     _berkala?.cancel();
     _siklus.dispose();
     super.dispose();
@@ -147,7 +168,7 @@ class _ShellState extends State<Shell> {
           Beranda(onProfil: () => setState(() => tab = 3)),
           // Bukan const: dibaca ulang saat tab berpindah.
           Kalender(),
-          Cetak(aktif: tab == 2),
+          Cetak(),
           Profil(),
         ],
       ),

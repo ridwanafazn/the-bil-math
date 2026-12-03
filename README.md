@@ -2,7 +2,7 @@
 
 Aplikasi Android untuk guru Bimbel The Bil Math: catat absensi dan nilai satu kelas dari HP dalam kurang dari dua menit, lalu buat rapor PDF A4 untuk dicetak atau dikirim ke WhatsApp orang tua. Tetap jalan tanpa sinyal, dan data semua guru menyatu.
 
-> Status: perencanaan selesai, pengembangan mulai dari fase F0. Lihat [docs/HANDOFF.md](docs/HANDOFF.md).
+> Status: prototipe dengan data contoh, pengembangan dijeda 3 Desember 2026. Lihat [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Untuk siapa
 
@@ -93,7 +93,7 @@ Guru bisa mendaftar sendiri dari layar masuk. Akun baru belum bisa membaca data 
 2. Biarkan "Confirm email" menyala, dan isi Authentication → Emails → SMTP Settings dengan server surat Anda. Pengirim bawaan Supabase sangat dibatasi dan hanya untuk uji coba.
 3. Authentication → Emails → Templates → **Confirm signup**: subject `Kode verifikasi The Bil Math`, isi pesan dari [`supabase/templates/konfirmasi.html`](supabase/templates/konfirmasi.html). Templat bawaan berisi tautan, bukan kode, jadi wajib diganti.
 4. Authentication → Sign In / Providers → Email: panjang minimal kata sandi 8, syarat karakter "letters and digits", panjang kode email (Email OTP length) 6. Syarat simbol hanya diperiksa aplikasi, karena pilihan Supabase yang memuat simbol juga mewajibkan huruf besar dan kecil.
-5. Admin menyetujui akun di aplikasi: ketuk avatar di Beranda → **Persetujuan akun**. Tombol Setujui baru aktif setelah email pendaftar terverifikasi. Butuh migrasi `0002` (bagian berikutnya).
+5. Admin menyetujui akun di aplikasi: buka tab Profil → **Persetujuan akun**. Tombol Setujui baru aktif setelah email pendaftar terverifikasi. Butuh migrasi `0002` (bagian berikutnya).
 
 Alur pendaftar: daftar di aplikasi → buka email di perangkat mana pun → ketik kodenya di aplikasi → menunggu admin. Kalau aplikasi keburu ditutup, masuk lagi lalu ketuk **Masukkan kode verifikasi**.
 
@@ -142,10 +142,30 @@ Akun baru selalu belum aktif dan tidak bisa membaca data apa pun sampai `aktif =
 Get-Content supabase/migrations/0002_akun_menunggu.sql -Raw -Encoding utf8 | Set-Clipboard
 ```
 
+4. Jalankan [`supabase/migrations/0003_sinkron_dan_private.sql`](supabase/migrations/0003_sinkron_dan_private.sql) dengan cara yang sama (dipakai sinkron):
+
+```powershell
+Get-Content supabase/migrations/0003_sinkron_dan_private.sql -Raw -Encoding utf8 | Set-Clipboard
+```
+
 Folder `supabase/uji/` hanya untuk uji di komputer (butuh `initdb`, `pg_ctl`, `psql` di PATH). Jangan dijalankan di Supabase.
 
 ```powershell
 bash supabase/uji/jalankan.sh
+```
+
+## Membuat APK
+
+```powershell
+cd app; flutter build apk --release --dart-define-from-file=../env/dev.json
+```
+
+Hasilnya `app/build/app/outputs/flutter-apk/app-release.apk`. Masih memakai kunci debug, jadi hanya untuk uji coba.
+
+Pasang ke HP yang tersambung USB. `-r` memperbarui tanpa menghapus data (`flutter install` mencopot dulu, jadi datanya hilang):
+
+```powershell
+adb install -r app/build/app/outputs/flutter-apk/app-release.apk
 ```
 
 ## Menjalankan (setelah F0)

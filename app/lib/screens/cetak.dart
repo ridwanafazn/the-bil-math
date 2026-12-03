@@ -1,6 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show Uint8List;
+import 'package:flutter/services.dart' show HapticFeedback, Uint8List;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:printing/printing.dart';
 
@@ -10,10 +10,7 @@ import '../theme.dart';
 import '../ui.dart';
 
 class Cetak extends StatefulWidget {
-  const Cetak({super.key, required this.aktif});
-
-  /// Pratinjau baru dibuat setelah tab ini pernah dibuka.
-  final bool aktif;
+  const Cetak({super.key});
 
   @override
   State<Cetak> createState() => _CetakState();
@@ -26,7 +23,10 @@ class _CetakState extends State<Cetak> {
   String periode = periodeContoh;
   // Buku induk: 0 kelas ini, 1 satu jenjang, 2 semua siswa.
   int cakupan = 0;
-  bool _pernahDibuka = false;
+
+  /// Pratinjau yang diminta lewat ikon mata. Menggambar PDF itu berat, jadi
+  /// begitu pilihan atau datanya berubah, ikon mata muncul lagi.
+  Object? _dilihat;
   bool _sibuk = false;
 
   /// Siswa terpilih. Daftar bisa menyusut setelah ada yang dihapus.
@@ -89,11 +89,21 @@ class _CetakState extends State<Cetak> {
 
   @override
   Widget build(BuildContext context) {
-    _pernahDibuka |= widget.aktif;
     // Setelah sinkron, daftar kelas dibaca ulang: ambil objek yang baru.
     kelas = semuaKelas.firstWhere(
       (k) => k.nama == kelas.nama,
       orElse: () => semuaKelas.first,
+    );
+    // Semua yang memengaruhi isi PDF.
+    final isiPdf = (
+      jenis,
+      kelas.nama,
+      _siswa?.nama,
+      periode,
+      cakupan,
+      arsip.toString().hashCode,
+      Object.hashAll([for (final s in kelas.siswa) s.nama]),
+      namaGuru,
     );
     return Column(
       children: [
@@ -197,19 +207,9 @@ class _CetakState extends State<Cetak> {
           ],
         ),
         Expanded(
-          child: _pernahDibuka
+          child: _dilihat == isiPdf
               ? PdfPreview(
-                  // Arsip bisa berubah dari layar lain: ikut memuat ulang.
-                  key: ValueKey((
-                    jenis,
-                    kelas.nama,
-                    _siswa?.nama,
-                    periode,
-                    cakupan,
-                    arsip.toString().hashCode,
-                    Object.hashAll([for (final s in kelas.siswa) s.nama]),
-                    namaGuru,
-                  )),
+                  key: ValueKey(isiPdf),
                   build: (_) => _pdf(jenis, _sasaran, _siswa),
                   useActions: false,
                   padding: const EdgeInsets.all(12),
@@ -234,7 +234,7 @@ class _CetakState extends State<Cetak> {
                     ),
                   ),
                 )
-              : const SizedBox(),
+              : _Intip(() => setState(() => _dilihat = isiPdf)),
         ),
         Container(
           // Di atas navigasi melayang, tanpa bidang yang menempel ke tepi.
@@ -282,6 +282,45 @@ class _CetakState extends State<Cetak> {
       ],
     );
   }
+}
+
+/// Pengganti pratinjau sampai diminta.
+class _Intip extends StatelessWidget {
+  const _Intip(this.onLihat);
+  final VoidCallback onLihat;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    // Layar pendek atau huruf besar: boleh digulir, tidak meluap.
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Tekan(
+            child: IconButton.filled(
+              tooltip: 'Lihat pratinjau',
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                onLihat();
+              },
+              iconSize: 28,
+              style: IconButton.styleFrom(
+                backgroundColor: C.tint,
+                foregroundColor: C.primaryDeep,
+                minimumSize: const Size.square(64),
+              ),
+              icon: const Icon(LucideIcons.eye),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Lihat pratinjau',
+            style: TextStyle(color: C.muted, fontSize: 12),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _Kedua extends StatelessWidget {

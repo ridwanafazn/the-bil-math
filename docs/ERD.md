@@ -36,7 +36,7 @@ erDiagram
     }
     kelas {
         uuid id PK
-        jenjang jenjang "sd_bawah | sd_atas | smp | sma_smk"
+        jenjang jenjang "sd_bawah | sd_atas | smp | sma_smk | private"
         smallint tingkat "1 sampai 12"
         text nama "mis. Kelas 5 Sore"
         text peminatan "IPA | IPS | Kejuruan | UTBK, opsional"
@@ -172,6 +172,7 @@ Diagram tidak mengulang kolom ini supaya mudah dibaca.
 
 ### kelas
 - `jenjang` + `tingkat` harus cocok: `sd_bawah` 1–3, `sd_atas` 4–6, `smp` 7–9, `sma_smk` 10–12 (check constraint).
+- Nilai enum `private` sudah ditambahkan `0003`, tetapi constraint di `0001` belum mengizinkannya. Perbaiki sebelum kelas ditulis ke server: kelas private tidak punya tingkat.
 - Contoh nama: "Kelas 5 Sore", "Kelas 12 IPA – UTBK".
 
 ### kelas_guru
@@ -220,6 +221,18 @@ Diagram tidak mengulang kolom ini supaya mudah dibaca.
 | `sync_conflicts` | `id`, `tabel`, `row_id`, `versi_lama` jsonb, `versi_baru` jsonb, `oleh`, `pada` | Jejak saat dua orang mengubah baris yang sama. Dilihat admin di layar Sinkron |
 | `change_log` | `id` bigserial, `kelas_id`, `server_seq`, `pada` | Sumber colekan Realtime. Dibersihkan setelah 1 hari |
 | `nis_counter` | `tahun` PK, `terakhir` | Nomor urut NIS per tahun masuk |
+
+## Tabel sementara `catatan_sinkron`
+
+Dipakai prototipe sebagai ganti sinkron relasional (`0003`). Hapus setelah tabel di atas dipakai.
+
+| Kolom | Isi |
+|---|---|
+| `kunci` | PK. `sesi:<kelas>\|<tanggal>` atau `arsip:<jenis>\|...` |
+| `isi` | jsonb, maks. 64 KB |
+| `server_seq`, `server_updated_at`, `updated_by` | diisi trigger |
+
+RLS: akun aktif boleh baca, tambah, ubah. Tidak ada hapus.
 
 ## Tabel khusus lokal (Drift saja)
 

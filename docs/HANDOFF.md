@@ -4,24 +4,64 @@ Terakhir diperbarui: 3 Desember 2026
 
 ## Status saat ini
 
-- Fase: **prototipe aplikasi dengan data contoh.** Belum ada sinkron ke server.
-- Repo berisi dokumen, `app/` (Flutter), `supabase/`, dan `LISENCE` (perlu diganti nama jadi `LICENSE`).
-- `app/` berisi prototipe (Beranda, Input harian, Cetak) dengan data contoh, di branch `main`. Empat laporan A4 sudah jadi PDF sungguhan yang bisa dipratinjau, dicetak, dan dibagikan, tetapi isinya data contoh, bukan hasil input hari itu.
-- Penyimpanan di HP sudah ada (Drift, `app/lib/db.dart`): kelas dan siswa contoh, isian harian, dan draf bertahan setelah aplikasi ditutup. Belum disinkron ke server.
-- Pendaftaran guru terbuka dengan SMTP Brevo; email konfirmasi sudah sampai (3 Desember 2026). Pengirim Gmail ditulis ulang Brevo menjadi `...@brevosend.com` sampai ada domain sendiri.
-- Daftar memeriksa nama, email, dan kata sandi; masuk sebelum verifikasi diberi tahu dan bisa kirim ulang; admin menyetujui di layar Persetujuan akun. Verifikasi email memakai kode angka yang diketik di aplikasi (tanpa tautan atau deep link). Belum diuji di HP: layar kode dan layar persetujuan.
-- `0002_akun_menunggu.sql` sudah dijalankan (dicek 3 Desember 2026). Menunggu pemilik: ganti templat "Confirm signup" dengan `supabase/templates/konfirmasi.html`, atur aturan kata sandi di Supabase ([README](../README.md#pendaftaran-guru)).
-- Splash dan login Supabase (email + kata sandi) sudah dibuat. Login sudah berhasil dicoba pemilik proyek di web (3 Desember 2026) dengan proyek Supabase cloud. Langkahnya di [README](../README.md#menyambungkan-login-supabase).
-- Pengembangan sekarang di Samsung A35 (`flutter run`, 3 Desember 2026): aplikasi terpasang dan layar masuk tampil benar. Alur lain belum diuji di HP.
-- Tanda "Satu dan Nol" dipakai di ikon Android, splash (animasi rakit), layar akun, beranda, dan kop PDF (3 Desember 2026, menunggu persetujuan). A35 terakhir dipasang mode profile. Riverpod di TRD belum dipakai; state masih `ValueNotifier`. Font Gojek (Maison Neue) berbayar; Penggantinya Figtree (disetujui, sudah terpasang).
-- Fitur dari PRD klien sudah bisa dicoba dengan data dummy (12 kelas, 4 jenjang): data siswa (cari, saring jenjang, biodata, tambah), evaluasi berkala dengan kalimat siap ketuk, pilih tanggal/mapel/materi saat input, kop surat, dan laporan PDF yang membaca data tersebut (rapor: nilai masih contoh). Biodata, evaluasi, dan pengaturan disimpan sebagai JSON di tabel draf (`shortcut:` di `app/lib/db.dart`).
-- Belum ada: kelola guru dan penugasan kelas, saring laporan per rentang tanggal, kirim langsung ke nomor WhatsApp, sinkron ke server.
-- Navigasi bawah melayang (Hari ini, Cetak, Profil). Halaman Profil: semua akun bisa ubah nama (tabel `profiles` dan data akun); email dan kata sandi belum. Keterangan "data di perangkat ini saja" ada di Profil, bukan lagi di kepala beranda.
-- Jenjang kelima **Private**, kalender riwayat dan jadwal contoh, hapus siswa, dan navigasi dengan latar buram sudah ada. Logo saat ini dianggap final. Alamat dan nama pimpinan sudah jadi bawaan kop; nomor kontak masih contoh.
-- Sinkron contoh: tombol di beranda dan Profil, otomatis tiap menit dan saat aplikasi dibuka kembali. Memakai satu tabel dokumen `catatan_sinkron` (`supabase/migrations/0003_sinkron_dan_private.sql`, **belum dijalankan di server**). Semua akun aktif berbagi data; pembatasan per kelas belum ada. Pindah ke tabel relasional di ERD sebelum dipakai sungguhan.
-- Gaya teks: jangan pakai tanda kurung, `&`, atau `/` di teks yang dilihat pengguna.
-- Kerja langsung di `main`, tanpa branch lain (permintaan pemilik proyek, 3 Desember 2026). Urutan tugas lanjutan ada di [ROADMAP](ROADMAP.md#urutan-lanjutan-dari-kondisi-sekarang).
-- Supabase CLI terpasang sebagai dev dependency (`package.json`). Proyek Supabase baru dipakai untuk Auth (`supabase/migrations/0001_skema_awal.sql` sudah dijalankan di proyek cloud: 13 tabel, akun pemilik jadi admin aktif, akses tanpa login ditolak. Aplikasi belum membaca atau menulis tabel itu); Cloudinary belum dibuat.
+Pengembangan dijeda 3 Desember 2026 atas permintaan pemilik proyek. Aplikasi masih **prototipe dengan data contoh**, kerja langsung di `main`.
+
+### Yang sudah jalan
+
+- Splash, masuk, daftar dengan kode email, menunggu persetujuan, persetujuan akun oleh admin.
+- Beranda, input harian dengan draf otomatis, pilih tanggal, mapel, dan materi.
+- Kalender: riwayat pertemuan tersimpan dan jadwal ke depan.
+- Data siswa untuk guru dan admin: cari, saring jenjang, tambah, ubah, hapus lunak.
+- Evaluasi berkala dengan kalimat siap ketuk.
+- Empat laporan PDF A4. Pratinjau baru dibuat setelah ikon mata ditekan; bagikan dan cetak tidak perlu pratinjau.
+- Kop surat untuk admin. Profil: ubah nama, status sinkron, keluar.
+- Navigasi melayang Hari ini, Kalender, Cetak, Profil dengan tepi buram yang memudar.
+
+### Data contoh
+
+- Lima kelas, satu per jenjang, masing-masing dua siswa (`jadwalContoh` di `app/lib/data.dart`). Jadwal satu atau dua kelas per hari. Tidak ada riwayat contoh.
+- Nilai, tren, dan kehadiran di PDF **masih angka contoh**, belum dihitung dari input harian.
+- Database lokal bernama `bilmath2`. Berkas lama `bilmath` dibiarkan di perangkat, tidak dibaca lagi.
+- Id kelas contoh berversi 2, jadi dokumen lama di server untuk kelas yang sudah tidak ada diabaikan. Isian kop surat tidak terikat kelas, jadi tetap terbawa.
+- Bawaan kop: alamat dan nama pimpinan sudah asli, nomor kontak di kode masih contoh. Isian pengaturan yang tersimpan di server menang atas bawaan.
+
+### Sinkron
+
+- Satu tabel dokumen `catatan_sinkron` (`supabase/migrations/0003_sinkron_dan_private.sql`, sudah dijalankan di server). Tahap contoh; harus pindah ke tabel relasional di [ERD](ERD.md) sebelum dipakai sungguhan.
+- Kirim: 5 detik setelah ada simpanan baru. Tarik: saat dibuka, saat kembali ke aplikasi, dan tiap 5 menit selagi di layar. Ada tombol manual di beranda dan Profil.
+- Diuji: tes otomatis, dan sinkron dari A35 ke server asli berhasil. Belum diuji: kirim otomatis setelah simpan di HP sungguhan, dan satu perubahan yang diikuti sampai muncul di perangkat kedua.
+- Batas: semua akun aktif berbagi seluruh data; dua guru mengubah kelas dan tanggal yang sama, yang terakhir terkirim menang; aplikasi tertutup tidak sinkron.
+- Sebelum dipakai sungguhan, bersihkan sisa data contoh di server lewat SQL Editor: `truncate table public.catatan_sinkron;`. Ini juga menghapus isian kop surat di server.
+
+### APK
+
+```powershell
+cd app; flutter build apk --release --dart-define-from-file=../env/dev.json
+```
+
+- Hasil: `app/build/app/outputs/flutter-apk/app-release.apk`, sekitar 69 MB karena memuat semua jenis prosesor. Target PRD di bawah 30 MB belum tercapai.
+- Masih ditandatangani **kunci debug**. Cukup untuk uji coba, bukan untuk dibagikan resmi. Ganti ke kunci rilis sendiri akan mengharuskan copot pasang sekali.
+- Versi rilis terpasang di Samsung A35 pada 3 Desember 2026.
+- `flutter clean` menghapus berkas APK.
+
+### Server dan akun
+
+- Supabase: Auth, `0001`, `0002`, dan `0003` sudah dijalankan. Tabel relasional dari `0001` belum dibaca atau ditulis aplikasi.
+- Pendaftaran guru terbuka dengan SMTP Brevo. Pengirim Gmail ditulis ulang Brevo menjadi `...@brevosend.com` sampai ada domain sendiri.
+- Aturan kata sandi di dashboard Supabase ([README](../README.md#pendaftaran-guru)) belum dikonfirmasi pemilik.
+- Cloudinary belum dibuat.
+
+### Belum ada
+
+Rapor dan rekap dari input harian, saring laporan per rentang tanggal, kelola guru, kelas, dan jadwal, pembatasan guru per kelas, simpan PDF ke HP, kirim ke nomor WhatsApp, logo dan tanda tangan di kop, ubah email dan kata sandi, notifikasi. Urutannya di [ROADMAP](ROADMAP.md#urutan-lanjutan-dari-kondisi-sekarang).
+
+### Aturan kerja
+
+- Commit langsung di `main`, tanpa branch lain. Commit dan push hanya saat diminta.
+- Teks yang dilihat pengguna tidak memakai tanda kurung, `&`, atau `/`.
+- Repo ini **publik**: jangan pernah commit `env/dev.json`, kata sandi, atau kunci.
+- State memakai `ValueNotifier`; Riverpod dan go_router di TRD belum dipakai.
+- Berkas lisensi bernama `LISENCE`, perlu diganti jadi `LICENSE`.
 
 ## Asal-usul
 
@@ -46,23 +86,26 @@ Pemilik bimbel meminta aplikasi laporan nilai yang sederhana untuk guru ("di Exc
 | Supabase cloud (supabase.com) untuk login | Pilihan pemilik proyek; bisa dipakai dari HP mana saja |
 | Selama pengembangan memakai data dummy; guru contoh Fahmi Abdul Mughni S.Pd, M.Pd. | Permintaan pemilik proyek |
 | Pratinjau lewat Flutter web, tanpa emulator | Permintaan pemilik proyek |
+| Logo "Satu dan Nol" final | Disetujui pemilik proyek, 3 Des 2026 |
+| Lima jenjang, termasuk Private | Permintaan pemilik proyek |
+| Guru dan admin boleh tambah, ubah, hapus siswa | Permintaan pemilik proyek |
 | Dokumen di repo sebagai Markdown | Ikut versi git, terbaca agen berikutnya |
 
 ## Pertanyaan untuk pemilik bimbel
 
-Jawaban diperlukan paling lambat sebelum F1 (pengaturan kop) dan F4 (PDF).
+Sudah terjawab: logo (pakai yang sekarang), alamat, nama pimpinan, hak guru atas data siswa.
 
-1. Logo resmi The Bil Math (file PNG/SVG)? Kalau belum ada, pakai monogram sementara di [DESIGN §9](DESIGN.md#9-identitas).
-2. Alamat lengkap, nomor telepon/WA bimbel, Instagram, dan kota untuk baris tanggal tanda tangan.
-3. Nama pimpinan yang tercetak di rapor. Tanda tangan berupa gambar atau cukup nama?
-4. Ambang predikat: setuju A ≥ 85, B ≥ 70, C ≥ 55? Perlu D?
-5. Tanggal mulai semester ganjil dan genap versi bimbel (ikut sekolah atau sendiri)?
-6. Berapa guru, berapa kelas, dan kira-kira berapa siswa per jenjang saat ini?
-7. Merek dan versi Android HP guru (untuk HP uji kelas bawah).
-8. Printer yang dipakai di bimbel (merek/tipe, Wi-Fi atau USB)?
-9. Apakah guru boleh mengubah data siswa, atau hanya admin? (Saat ini: hanya admin.)
-10. Mapel apa saja yang benar-benar diajar per jenjang (untuk seed awal)?
-11. Domain untuk `applicationId` (saat ini `id.thebilmath.app`)?
+Masih terbuka:
+
+1. Nomor telepon atau WA resmi bimbel, Instagram, dan kota untuk baris tanggal tanda tangan.
+2. Tanda tangan pimpinan berupa gambar atau cukup nama?
+3. Ambang predikat: setuju A ≥ 85, B ≥ 70, C ≥ 55? Perlu D?
+4. Tanggal mulai semester ganjil dan genap versi bimbel.
+5. Daftar guru, kelas, dan jumlah siswa per jenjang yang sebenarnya.
+6. Mapel yang benar-benar diajar per jenjang.
+7. Merek dan versi Android HP guru lain.
+8. Printer yang dipakai di bimbel.
+9. `applicationId` sekarang `id.thebilmath.the_bil_math`. Tetap atau diganti? Harus diputuskan sebelum APK dibagikan.
 
 ## Risiko yang perlu diawasi
 
@@ -73,7 +116,7 @@ Jawaban diperlukan paling lambat sebelum F1 (pengaturan kop) dan F4 (PDF).
 
 ## Langkah pertama untuk dev/agen berikutnya
 
-1. Baca [PRD](PRD.md) → [TRD](TRD.md) → [ERD](ERD.md) → [DESIGN](DESIGN.md) (±30 menit).
-2. Buka [FOCUS-PHASE.md](FOCUS-PHASE.md), mulai dari T0.1.
-3. Siapkan: Flutter stabil, Android Studio + emulator API 34+, Docker (untuk `supabase start`), Supabase CLI, akun Cloudinary (cloud name saja dulu).
-4. Commit langsung di `main` dalam potongan kecil, update centang di FOCUS-PHASE dan bagian "Status saat ini" di file ini.
+1. Baca bagian "Status saat ini" di atas, lalu [PRD](PRD.md) dan [DESIGN](DESIGN.md).
+2. Kerjakan menurut [tabel urutan lanjutan](ROADMAP.md#urutan-lanjutan-dari-kondisi-sekarang). [FOCUS-PHASE](FOCUS-PHASE.md) adalah rincian rencana awal.
+3. Salin `env/example.json` ke `env/dev.json`, isi URL dan anon key Supabase.
+4. Sebelum commit: `flutter analyze` dan `flutter test` di `app/`, dan `bash supabase/uji/jalankan.sh` kalau SQL berubah.
