@@ -36,13 +36,15 @@ class _BerandaState extends State<Beranda> {
           _Kepala(onProfil: widget.onProfil),
           const SizedBox(height: 14),
           _Berikutnya(kelas: berikutnya, onIsi: (k) => _buka(InputHarian(k))),
-          const JudulSeksi('Jadwal hari ini'),
-          Grup(
-            children: [
-              for (final k in jadwalHariIni)
-                _BarisJadwal(k, () => _buka(InputHarian(k))),
-            ],
-          ),
+          if (jadwalHariIni.isNotEmpty) ...[
+            const JudulSeksi('Jadwal hari ini'),
+            Grup(
+              children: [
+                for (final k in jadwalHariIni)
+                  _BarisJadwal(k, () => _buka(InputHarian(k))),
+              ],
+            ),
+          ],
           const JudulSeksi('Jenjang'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -297,13 +299,27 @@ class _Berikutnya extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              k?.nama ?? 'Semua kelas hari ini sudah diisi',
+              k?.nama ??
+                  (semuaKelas.isEmpty
+                      ? 'Belum ada kelas'
+                      : jadwalHariIni.isEmpty
+                      ? 'Tidak ada jadwal hari ini'
+                      : 'Semua kelas hari ini sudah diisi'),
               style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.4,
               ),
             ),
+            if (k == null && semuaKelas.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: 4),
+                child: Text(
+                  'Admin perlu menugaskan Anda ke sebuah kelas. Setelah itu '
+                  'ketuk tombol sinkron.',
+                  style: TextStyle(color: C.muted, fontSize: 12, height: 1.5),
+                ),
+              ),
             if (k != null) ...[
               Text(
                 'Pukul ${k.jam} · ${k.mapel} · ${k.siswa.length} siswa',

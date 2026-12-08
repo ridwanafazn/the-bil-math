@@ -9,6 +9,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
+import 'auth.dart' show supabaseSiap;
 import 'data.dart';
 
 part 'db.g.dart';
@@ -25,6 +26,9 @@ class TabelKelas extends Table {
   TextColumn get mapel => text()();
   TextColumn get materi => text()();
   IntColumn get urutan => integer()();
+  IntColumn get jenjang => integer()();
+  IntColumn get tingkat => integer()();
+  TextColumn get hari => text()(); // "1,4" = Senin dan Kamis
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -89,9 +93,9 @@ class Db extends _$Db {
     : super(
         e ??
             driftDatabase(
-              // Nama dinaikkan saat data contoh diganti: aplikasi mulai dari
+              // Nama dinaikkan saat bentuk data berganti: aplikasi mulai dari
               // kosong, berkas lama dibiarkan di perangkat.
-              name: 'bilmath2',
+              name: 'bilmath3',
               web: DriftWebOptions(
                 sqlite3Wasm: Uri.parse('sqlite3.wasm'),
                 driftWorker: Uri.parse('drift_worker.js'),
@@ -104,9 +108,13 @@ class Db extends _$Db {
   @override
   int get schemaVersion => 1;
 
+  /// Mode contoh: kelas dan siswa contoh dibuat di HP. Dengan server, kelas
+  /// hanya datang dari admin lewat sinkron.
+  bool isiContoh = !supabaseSiap;
+
   /// Kelas beserta isian tanggal itu: draf menang atas yang sudah disimpan.
   Future<List<Kelas>> muat(String tanggal) async {
-    await _isiContoh();
+    if (isiContoh) await _simpanContoh();
     final hilang = {
       for (final e in (await bacaArsip()).entries)
         if (e.key.startsWith('siswa|') && e.value['hapus'] == '1')
@@ -131,6 +139,9 @@ class Db extends _$Db {
         jam: k.jam,
         mapel: k.mapel,
         materi: k.materi,
+        jenjang: k.jenjang,
+        tingkat: k.tingkat,
+        hari: _bacaHari(k.hari),
         siswa: [for (final s in siswa) Baris(s.nama, s.id, s.urutan)],
       );
       final baris = {for (final b in kelas.siswa) b.id: b};
@@ -219,7 +230,7 @@ class Db extends _$Db {
 
   /// Menambah kelas contoh yang belum ada, tanpa menyentuh yang sudah ada.
   /// Id-nya diturunkan dari nama, supaya sama di semua HP saat sinkron.
-  Future<void> _isiContoh() => transaction(() async {
+  Future<void> _simpanContoh() => transaction(() async {
     final ada = {for (final k in await select(tabelKelas).get()) k.nama};
     for (final (i, k) in jadwalContoh().indexed) {
       if (ada.contains(k.nama)) continue;
@@ -232,6 +243,9 @@ class Db extends _$Db {
           mapel: k.mapel,
           materi: k.materi,
           urutan: i,
+          jenjang: k.jenjang,
+          tingkat: k.tingkat,
+          hari: k.hari.join(','),
         ),
       );
       for (final b in k.siswa) {
@@ -256,6 +270,115 @@ class Db extends _$Db {
         tabelKelas,
       )..where((t) => t.id.equals(id))).getSingleOrNull() !=
       null;
+
+  static List<int> _bacaHari(String teks) => [
+    for (final h in teks.split(',')) ?int.tryParse(h),
+  ];
+
+  /// Samakan kelas di HP dengan daftar dari server: tambah, ubah, dan buang
+  /// kelas yang tidak lagi ditugaskan beserta semua datanya di HP ini.
+  /// [idBerubah] true kalau ada kelas yang masuk atau keluar; sinkron lalu
+  /// menarik ulang dokumen dari awal, karena kursor lama sudah melewati data
+  /// kelas yang baru ditugaskan.
+  Future<({bool idBerubah, bool berubah})> gantiKelasDariServer(
+    List<KelasServer> daftar,
+  ) => transaction(() async {
+    final lokal = {for (final k in await select(tabelKelas).get()) k.id: k};
+    final ada = {for (final k in daftar) k.id};
+    var idBerubah = false;
+    var berubah = false;
+    for (final (i, k) in daftar.indexed) {
+      final lama = lokal[k.id];
+      final hari = k.hari.join(',');
+      if (lama == null) {
+        idBerubah = berubah = true;
+      } else if (lama.nama != k.nama ||
+          lama.jam != k.jam ||
+          lama.mapel != k.mapel ||
+          lama.materi != k.materi ||
+          lama.jenjang != k.jenjang ||
+          lama.tingkat != k.tingkat ||
+          lama.hari != hari) {
+        berubah = true;
+      } else if (lama.urutan == i) {
+        continue;
+      }
+      await into(tabelKelas).insertOnConflictUpdate(
+        TabelKelasCompanion.insert(
+          id: k.id,
+          nama: k.nama,
+          jam: k.jam,
+          mapel: k.mapel,
+          materi: k.materi,
+          urutan: i,
+          jenjang: k.jenjang,
+          tingkat: k.tingkat,
+          hari: hari,
+        ),
+      );
+    }
+    for (final k in lokal.values) {
+      if (ada.contains(k.id)) continue;
+      await _buangKelas(k);
+      idBerubah = berubah = true;
+    }
+    return (idBerubah: idBerubah, berubah: berubah);
+  });
+
+  /// Hapus kelas dari HP ini saja, termasuk antrean kirim dan draf miliknya.
+  Future<void> _buangKelas(TabelKela k) async {
+    final siswa = await (select(
+      tabelSiswa,
+    )..where((t) => t.kelasId.equals(k.id))).get();
+    final idSiswa = {for (final s in siswa) s.id};
+    for (final s in await (select(
+      tabelSesi,
+    )..where((t) => t.kelasId.equals(k.id))).get()) {
+      await (delete(tabelSesiSiswa)..where((t) => t.sesiId.equals(s.id))).go();
+    }
+    await (delete(tabelSesi)..where((t) => t.kelasId.equals(k.id))).go();
+    await (delete(tabelSiswa)..where((t) => t.kelasId.equals(k.id))).go();
+    await (delete(tabelKelas)..where((t) => t.id.equals(k.id))).go();
+
+    bool milik(String kunci) {
+      final n = kunci.startsWith('antre:') ? kunci.substring(6) : kunci;
+      if (n.startsWith('${k.id}|') || n.startsWith('sesi:${k.id}|')) {
+        return true;
+      }
+      if (n.startsWith('arsip:sesi|${k.id}|')) return true;
+      final bagian = n.split('|');
+      return bagian.length > 1 &&
+          const {
+            'arsip:siswa',
+            'arsip:bio',
+            'arsip:eval',
+          }.contains(bagian[0]) &&
+          idSiswa.contains(bagian[1]);
+    }
+
+    for (final r in await select(tabelDraf).get()) {
+      if (milik(r.kunci)) {
+        await (delete(tabelDraf)..where((t) => t.kunci.equals(r.kunci))).go();
+      }
+    }
+  }
+
+  /// Kelas pemilik sebuah dokumen sinkron. Null untuk dokumen tanpa kelas
+  /// (kop surat) dan untuk dokumen yang kelasnya sudah tidak ada di HP ini.
+  Future<String?> kelasDokumen(String nama) async {
+    if (nama.startsWith('sesi:')) return nama.substring(5).split('|').first;
+    final bagian = nama.split('|');
+    if (bagian.length < 2) return null;
+    switch (bagian[0]) {
+      case 'arsip:siswa' || 'arsip:bio' || 'arsip:eval':
+        return (await (select(
+          tabelSiswa,
+        )..where((t) => t.id.equals(bagian[1]))).getSingleOrNull())?.kelasId;
+      case 'arsip:sesi':
+        return await _adaKelas(bagian[1]) ? bagian[1] : null;
+    }
+    return null;
+  }
 
   /// Semua pertemuan yang tersimpan, untuk kalender.
   Future<List<Pertemuan>> riwayat() async {
@@ -464,6 +587,18 @@ class Db extends _$Db {
 
 typedef Pertemuan = ({String kelasId, String tanggal, int hadir, int jumlah});
 
+/// Satu kelas seperti yang dikirim server.
+typedef KelasServer = ({
+  String id,
+  String nama,
+  int jenjang,
+  int tingkat,
+  String mapel,
+  String materi,
+  List<int> hari,
+  String jam,
+});
+
 Db? _db;
 Db get db => _db ??= Db();
 
@@ -477,9 +612,6 @@ String tanggalIsian = kunciTanggal(DateTime.now());
 Future<void> siapkanData() async {
   tanggalIsian = kunciTanggal(DateTime.now());
   final kelas = await db.muat(tanggalIsian);
-  for (final k in kelas) {
-    k.jam = jadwalMingguan[k.nama]?.$2 ?? '';
-  }
   final simpanan = await db.bacaArsip();
   semuaKelas
     ..clear()

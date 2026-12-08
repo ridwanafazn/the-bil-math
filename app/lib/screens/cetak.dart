@@ -18,7 +18,7 @@ class Cetak extends StatefulWidget {
 
 class _CetakState extends State<Cetak> {
   Laporan jenis = Laporan.rapor;
-  Kelas kelas = semuaKelas.first;
+  Kelas kelas = semuaKelas.firstOrNull ?? Kelas('', '', '', 0);
   int siswa = 0;
   String periode = periodeContoh;
   // Buku induk: 0 kelas ini, 1 satu jenjang, 2 semua siswa.
@@ -30,8 +30,14 @@ class _CetakState extends State<Cetak> {
   bool _sibuk = false;
 
   /// Siswa terpilih. Daftar bisa menyusut setelah ada yang dihapus.
-  int get _no => siswa.clamp(0, kelas.siswa.length - 1);
-  Baris? get _siswa => jenis.perSiswa ? kelas.siswa[_no] : null;
+  int get _no =>
+      kelas.siswa.isEmpty ? 0 : siswa.clamp(0, kelas.siswa.length - 1);
+  Baris? get _siswa =>
+      jenis.perSiswa && kelas.siswa.isNotEmpty ? kelas.siswa[_no] : null;
+
+  /// Tidak ada siswa untuk dicetak: kelas baru dari admin belum berisi siswa.
+  bool get _tanpaSiswa =>
+      (jenis.perSiswa ? kelas.siswa : _sasaran.siswa).isEmpty;
 
   /// Kelas yang dicetak. Buku induk bisa menggabungkan beberapa kelas.
   Kelas get _sasaran {
@@ -89,6 +95,26 @@ class _CetakState extends State<Cetak> {
 
   @override
   Widget build(BuildContext context) {
+    if (semuaKelas.isEmpty) {
+      return const Column(
+        children: [
+          JudulBesar('Cetak'),
+          Expanded(
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'Belum ada kelas. Admin perlu menugaskan Anda ke sebuah '
+                  'kelas, lalu sinkronkan.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: C.muted, fontSize: 12, height: 1.5),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     // Setelah sinkron, daftar kelas dibaca ulang: ambil objek yang baru.
     kelas = semuaKelas.firstWhere(
       (k) => k.nama == kelas.nama,
@@ -157,17 +183,23 @@ class _CetakState extends State<Cetak> {
             if (jenis.perSiswa)
               Sel(
                 judul: 'Siswa',
-                nilai: kelas.siswa[_no].nama,
-                onTap: () async {
-                  final s = await pilihDariDaftar(
-                    context,
-                    'Pilih siswa',
-                    kelas.siswa,
-                    (s) => s.nama,
-                    kelas.siswa[_no],
-                  );
-                  if (s != null) setState(() => siswa = kelas.siswa.indexOf(s));
-                },
+                nilai: kelas.siswa.isEmpty
+                    ? 'Belum ada siswa'
+                    : kelas.siswa[_no].nama,
+                onTap: kelas.siswa.isEmpty
+                    ? null
+                    : () async {
+                        final s = await pilihDariDaftar(
+                          context,
+                          'Pilih siswa',
+                          kelas.siswa,
+                          (s) => s.nama,
+                          kelas.siswa[_no],
+                        );
+                        if (s != null) {
+                          setState(() => siswa = kelas.siswa.indexOf(s));
+                        }
+                      },
               ),
             if (jenis == Laporan.perkembangan)
               Sel(
@@ -207,7 +239,14 @@ class _CetakState extends State<Cetak> {
           ],
         ),
         Expanded(
-          child: _dilihat == isiPdf
+          child: _tanpaSiswa
+              ? const Center(
+                  child: Text(
+                    'Kelas ini belum punya siswa.',
+                    style: TextStyle(color: C.muted, fontSize: 12),
+                  ),
+                )
+              : _dilihat == isiPdf
               ? PdfPreview(
                   key: ValueKey(isiPdf),
                   build: (_) => _pdf(jenis, _sasaran, _siswa),
@@ -251,7 +290,7 @@ class _CetakState extends State<Cetak> {
                 child: TombolAksi(
                   label: jenis.perSiswa ? 'Kirim ke orang tua' : 'Bagikan PDF',
                   icon: LucideIcons.share,
-                  onPressed: _sibuk ? null : _bagikan,
+                  onPressed: _sibuk || _tanpaSiswa ? null : _bagikan,
                 ),
               ),
               const SizedBox(height: 8),
@@ -261,7 +300,7 @@ class _CetakState extends State<Cetak> {
                     child: _Kedua(
                       LucideIcons.printer,
                       'Cetak',
-                      _sibuk ? null : _cetak,
+                      _sibuk || _tanpaSiswa ? null : _cetak,
                     ),
                   ),
                   if (jenis.perSiswa) ...[
@@ -270,7 +309,9 @@ class _CetakState extends State<Cetak> {
                       child: _Kedua(
                         LucideIcons.files,
                         'Cetak sekelas',
-                        _sibuk ? null : () => _cetak(sekelas: true),
+                        _sibuk || _tanpaSiswa
+                            ? null
+                            : () => _cetak(sekelas: true),
                       ),
                     ),
                   ],

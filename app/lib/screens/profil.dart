@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../ui.dart';
 import '../validasi.dart';
 import 'layar_auth.dart' show LabelKolom;
+import 'kelola_kelas.dart';
 import 'pengaturan.dart';
 import 'persetujuan.dart';
 
@@ -43,6 +44,13 @@ class _ProfilState extends State<Profil> {
     if (galat == null) HapticFeedback.mediumImpact();
     pesan.showSnackBar(SnackBar(content: Text(galat ?? 'Nama tersimpan.')));
     if (mounted) setState(() {});
+  }
+
+  /// Setelah admin mengubah kelas, ambil hasilnya ke HP ini juga.
+  Future<void> _kelolaKelas() async {
+    await buka<void>(context, const KelolaKelas());
+    if (!mounted) return;
+    sinkronkan(bolehMuat: () => mounted && !Navigator.of(context).canPop());
   }
 
   @override
@@ -126,6 +134,13 @@ class _ProfilState extends State<Profil> {
             children: [
               // Persetujuan butuh server; kop surat bisa dicoba di mode contoh.
               if (adalahAdmin.value) ...[
+                TombolAksi(
+                  label: 'Kelola kelas',
+                  icon: LucideIcons.school,
+                  jenis: JenisTombol.garis,
+                  onPressed: _kelolaKelas,
+                ),
+                const SizedBox(height: 8),
                 TombolAksi(
                   label: 'Persetujuan akun',
                   icon: LucideIcons.userCheck,

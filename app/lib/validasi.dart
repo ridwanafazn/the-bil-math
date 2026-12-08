@@ -16,6 +16,14 @@ String? periksaNama(String? v) {
   return null;
 }
 
+/// Nama kelas: wajib, paling panjang 60 huruf, sama dengan constraint server.
+String? periksaNamaKelas(String? v) {
+  final nama = (v ?? '').trim();
+  if (nama.isEmpty) return 'Isi nama kelas.';
+  if (nama.length > 60) return 'Nama kelas terlalu panjang.';
+  return null;
+}
+
 String? periksaEmail(String? v) =>
     RegExp(r'^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$').hasMatch((v ?? '').trim())
     ? null

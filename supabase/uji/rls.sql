@@ -128,16 +128,89 @@ select uji.sama(count(*), 1, 'admin boleh ubah nilai lama')
   from public.sesi_siswa where skor = 95;
 reset role;
 
--- ---------- sinkron: semua akun aktif berbagi, selainnya tidak
+-- ---------- kelas: hanya admin yang mengatur
 set role authenticated;
 set request.jwt.claim.sub = '22222222-0000-0000-0000-000000000002';
-insert into public.catatan_sinkron (kunci, isi) values ('arsip:uji', '{"a":"1"}');
-insert into public.catatan_sinkron (kunci, isi) values ('arsip:uji', '{"a":"2"}')
+select uji.ditolak($$insert into public.kelas (jenjang, tingkat, nama)
+  values ('smp', 7, 'Kelas 7')$$, 'guru membuat kelas');
+select uji.ditolak($$update public.kelas set nama = 'x'$$, 'guru mengubah kelas');
+select uji.ditolak($$insert into public.kelas_guru (kelas_id, guru_id) values
+  ('c0000000-0000-0000-0000-00000000000b', auth.uid())$$, 'guru menugaskan diri');
+select uji.ditolak($$update public.kelas_guru set deleted_at = now()$$,
+  'guru mencabut penugasan');
+
+set request.jwt.claim.sub = '11111111-0000-0000-0000-000000000001';
+insert into public.kelas (id, jenjang, tingkat, nama, mapel, hari, jam_mulai) values
+  ('c0000000-0000-0000-0000-00000000000c', 'private', 0, 'Private Matematika',
+   'Matematika', '{3,5}', '19.30');
+select uji.sama(count(*), 3, 'admin melihat semua kelas') from public.kelas;
+select uji.ditolak($$insert into public.kelas (jenjang, tingkat, nama)
+  values ('smp', 8, 'kelas 8')$$, 'nama kelas kembar tanpa beda huruf');
+select uji.ditolak($$insert into public.kelas (jenjang, tingkat, nama)
+  values ('private', 5, 'Private Salah')$$, 'private dengan tingkat');
+select uji.ditolak($$insert into public.kelas (jenjang, tingkat, nama)
+  values ('smp', 9, '   ')$$, 'nama kelas kosong');
+select uji.ditolak($$insert into public.kelas (jenjang, tingkat, nama, hari)
+  values ('smp', 9, 'Hari Salah', '{8}')$$, 'hari di luar 1 sampai 7');
+reset role;
+
+-- ---------- sinkron: dokumen hanya sampai ke guru kelasnya
+insert into auth.users (id, email) values
+  ('44444444-0000-0000-0000-000000000004', 'c@contoh.com');
+update public.profiles set aktif = true
+  where id = '44444444-0000-0000-0000-000000000004';
+
+set role authenticated;
+set request.jwt.claim.sub = '22222222-0000-0000-0000-000000000002';
+insert into public.catatan_sinkron (kunci, isi, kelas_id) values
+  ('sesi:c0000000-0000-0000-0000-00000000000a|2026-12-01', '{"a":"1"}', 'c0000000-0000-0000-0000-00000000000a');
+insert into public.catatan_sinkron (kunci, isi, kelas_id) values
+  ('sesi:c0000000-0000-0000-0000-00000000000a|2026-12-01', '{"a":"2"}', 'c0000000-0000-0000-0000-00000000000a')
   on conflict (kunci) do update set isi = excluded.isi;
+select uji.ditolak($$insert into public.catatan_sinkron (kunci, isi, kelas_id) values
+  ('sesi:c0000000-0000-0000-0000-00000000000b|2026-12-01', '{}', 'c0000000-0000-0000-0000-00000000000b')$$,
+  'menulis dokumen kelas guru lain');
+select uji.ditolak($$insert into public.catatan_sinkron (kunci, isi)
+  values ('arsip:uji', '{}')$$, 'dokumen tanpa kelas');
+select uji.ditolak($$insert into public.catatan_sinkron (kunci, isi)
+  values ('arsip:pengaturan', '{}')$$, 'guru menulis kop surat');
+select uji.ditolak($$insert into public.catatan_sinkron (kunci, isi, kelas_id) values
+  ('arsip:pengaturan', '{}', 'c0000000-0000-0000-0000-00000000000a')$$,
+  'guru menempati kunci kop surat dengan kelasnya');
+select uji.ditolak($$insert into public.catatan_sinkron (kunci, isi, kelas_id) values
+  ('sesi:c0000000-0000-0000-0000-00000000000b|2026-12-02', '{}', 'c0000000-0000-0000-0000-00000000000a')$$,
+  'kunci kelas lain dengan kelas_id sendiri');
+
 set request.jwt.claim.sub = '33333333-0000-0000-0000-000000000003';
-select uji.sama(count(*), 1, 'guru lain menerima dokumen terbaru')
-  from public.catatan_sinkron where isi ->> 'a' = '2' and server_seq > 0;
+insert into public.catatan_sinkron (kunci, isi, kelas_id) values
+  ('sesi:c0000000-0000-0000-0000-00000000000b|2026-12-01', '{"b":"1"}', 'c0000000-0000-0000-0000-00000000000b');
+select uji.sama(count(*), 0, 'guru B tidak menerima dokumen kelas A')
+  from public.catatan_sinkron where kelas_id = 'c0000000-0000-0000-0000-00000000000a';
+select uji.sama(count(*), 1, 'guru B hanya menerima dokumennya')
+  from public.catatan_sinkron;
+-- Menimpa dokumen kelas A dengan kelas_id kelas B juga harus gagal.
+select uji.ditolak($$insert into public.catatan_sinkron (kunci, isi, kelas_id) values
+  ('sesi:c0000000-0000-0000-0000-00000000000a|2026-12-01', '{"x":"1"}', 'c0000000-0000-0000-0000-00000000000b')
+  on conflict (kunci) do update set isi = excluded.isi, kelas_id = excluded.kelas_id$$,
+  'menimpa dokumen kelas guru lain');
 select uji.ditolak('delete from public.catatan_sinkron', 'hapus fisik dokumen');
+
+set request.jwt.claim.sub = '44444444-0000-0000-0000-000000000004';
+select uji.sama(count(*), 0, 'guru tanpa kelas tidak menerima dokumen kelas')
+  from public.catatan_sinkron;
+select uji.sama(count(*), 0, 'guru tanpa kelas tidak melihat kelas') from public.kelas;
+
+set request.jwt.claim.sub = '11111111-0000-0000-0000-000000000001';
+select uji.sama(count(*), 2, 'admin menerima semua dokumen') from public.catatan_sinkron;
+insert into public.catatan_sinkron (kunci, isi) values ('arsip:pengaturan', '{"k":"1"}');
+
+set request.jwt.claim.sub = '44444444-0000-0000-0000-000000000004';
+select uji.sama(count(*), 1, 'semua akun aktif menerima kop surat')
+  from public.catatan_sinkron;
+set request.jwt.claim.sub = '22222222-0000-0000-0000-000000000002';
+select uji.sama(count(*), 2, 'guru A menerima dokumen kelasnya dan kop surat')
+  from public.catatan_sinkron;
+
 set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-000000000000';
 select uji.sama(count(*), 0, 'akun belum aktif tidak menerima dokumen')
   from public.catatan_sinkron;
@@ -146,5 +219,17 @@ select uji.ditolak($$insert into public.catatan_sinkron (kunci, isi)
 set role anon;
 select uji.ditolak('select * from public.catatan_sinkron', 'anon baca dokumen');
 reset role;
+
+-- ---------- kelas diarsipkan: tertutup untuk guru
+update public.kelas set deleted_at = now()
+  where id = 'c0000000-0000-0000-0000-00000000000a';
+set role authenticated;
+set request.jwt.claim.sub = '22222222-0000-0000-0000-000000000002';
+select uji.sama(count(*), 0, 'kelas arsip hilang dari guru') from public.kelas;
+select uji.sama(count(*), 1, 'dokumen kelas arsip tertutup, kop surat tetap')
+  from public.catatan_sinkron;
+reset role;
+-- Nama kelas arsip boleh dipakai lagi.
+insert into public.kelas (jenjang, tingkat, nama) values ('sd_atas', 5, 'Kelas 5');
 
 \echo SEMUA UJI LULUS

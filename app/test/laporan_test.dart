@@ -6,6 +6,8 @@ import 'package:the_bil_math/pdf/laporan.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized(); // font PDF dibaca dari aset
+  // Daftar kelas kosong sampai data dimuat; laporan diuji dengan kelas contoh.
+  setUpAll(() => semuaKelas.addAll(jadwalContoh()));
 
   test('batas predikat', () {
     expect([85, 84, 70, 69, 55, 54].map(predikat).join(), 'ABBCCD');

@@ -63,8 +63,49 @@ class $TabelKelasTable extends TabelKelas
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _jenjangMeta = const VerificationMeta(
+    'jenjang',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, nama, jam, mapel, materi, urutan];
+  late final GeneratedColumn<int> jenjang = GeneratedColumn<int>(
+    'jenjang',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tingkatMeta = const VerificationMeta(
+    'tingkat',
+  );
+  @override
+  late final GeneratedColumn<int> tingkat = GeneratedColumn<int>(
+    'tingkat',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hariMeta = const VerificationMeta('hari');
+  @override
+  late final GeneratedColumn<String> hari = GeneratedColumn<String>(
+    'hari',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    nama,
+    jam,
+    mapel,
+    materi,
+    urutan,
+    jenjang,
+    tingkat,
+    hari,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -122,6 +163,30 @@ class $TabelKelasTable extends TabelKelas
     } else if (isInserting) {
       context.missing(_urutanMeta);
     }
+    if (data.containsKey('jenjang')) {
+      context.handle(
+        _jenjangMeta,
+        jenjang.isAcceptableOrUnknown(data['jenjang']!, _jenjangMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jenjangMeta);
+    }
+    if (data.containsKey('tingkat')) {
+      context.handle(
+        _tingkatMeta,
+        tingkat.isAcceptableOrUnknown(data['tingkat']!, _tingkatMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tingkatMeta);
+    }
+    if (data.containsKey('hari')) {
+      context.handle(
+        _hariMeta,
+        hari.isAcceptableOrUnknown(data['hari']!, _hariMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hariMeta);
+    }
     return context;
   }
 
@@ -155,6 +220,18 @@ class $TabelKelasTable extends TabelKelas
         DriftSqlType.int,
         data['${effectivePrefix}urutan'],
       )!,
+      jenjang: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}jenjang'],
+      )!,
+      tingkat: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tingkat'],
+      )!,
+      hari: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hari'],
+      )!,
     );
   }
 
@@ -171,6 +248,9 @@ class TabelKela extends DataClass implements Insertable<TabelKela> {
   final String mapel;
   final String materi;
   final int urutan;
+  final int jenjang;
+  final int tingkat;
+  final String hari;
   const TabelKela({
     required this.id,
     required this.nama,
@@ -178,6 +258,9 @@ class TabelKela extends DataClass implements Insertable<TabelKela> {
     required this.mapel,
     required this.materi,
     required this.urutan,
+    required this.jenjang,
+    required this.tingkat,
+    required this.hari,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -188,6 +271,9 @@ class TabelKela extends DataClass implements Insertable<TabelKela> {
     map['mapel'] = Variable<String>(mapel);
     map['materi'] = Variable<String>(materi);
     map['urutan'] = Variable<int>(urutan);
+    map['jenjang'] = Variable<int>(jenjang);
+    map['tingkat'] = Variable<int>(tingkat);
+    map['hari'] = Variable<String>(hari);
     return map;
   }
 
@@ -199,6 +285,9 @@ class TabelKela extends DataClass implements Insertable<TabelKela> {
       mapel: Value(mapel),
       materi: Value(materi),
       urutan: Value(urutan),
+      jenjang: Value(jenjang),
+      tingkat: Value(tingkat),
+      hari: Value(hari),
     );
   }
 
@@ -214,6 +303,9 @@ class TabelKela extends DataClass implements Insertable<TabelKela> {
       mapel: serializer.fromJson<String>(json['mapel']),
       materi: serializer.fromJson<String>(json['materi']),
       urutan: serializer.fromJson<int>(json['urutan']),
+      jenjang: serializer.fromJson<int>(json['jenjang']),
+      tingkat: serializer.fromJson<int>(json['tingkat']),
+      hari: serializer.fromJson<String>(json['hari']),
     );
   }
   @override
@@ -226,6 +318,9 @@ class TabelKela extends DataClass implements Insertable<TabelKela> {
       'mapel': serializer.toJson<String>(mapel),
       'materi': serializer.toJson<String>(materi),
       'urutan': serializer.toJson<int>(urutan),
+      'jenjang': serializer.toJson<int>(jenjang),
+      'tingkat': serializer.toJson<int>(tingkat),
+      'hari': serializer.toJson<String>(hari),
     };
   }
 
@@ -236,6 +331,9 @@ class TabelKela extends DataClass implements Insertable<TabelKela> {
     String? mapel,
     String? materi,
     int? urutan,
+    int? jenjang,
+    int? tingkat,
+    String? hari,
   }) => TabelKela(
     id: id ?? this.id,
     nama: nama ?? this.nama,
@@ -243,6 +341,9 @@ class TabelKela extends DataClass implements Insertable<TabelKela> {
     mapel: mapel ?? this.mapel,
     materi: materi ?? this.materi,
     urutan: urutan ?? this.urutan,
+    jenjang: jenjang ?? this.jenjang,
+    tingkat: tingkat ?? this.tingkat,
+    hari: hari ?? this.hari,
   );
   TabelKela copyWithCompanion(TabelKelasCompanion data) {
     return TabelKela(
@@ -252,6 +353,9 @@ class TabelKela extends DataClass implements Insertable<TabelKela> {
       mapel: data.mapel.present ? data.mapel.value : this.mapel,
       materi: data.materi.present ? data.materi.value : this.materi,
       urutan: data.urutan.present ? data.urutan.value : this.urutan,
+      jenjang: data.jenjang.present ? data.jenjang.value : this.jenjang,
+      tingkat: data.tingkat.present ? data.tingkat.value : this.tingkat,
+      hari: data.hari.present ? data.hari.value : this.hari,
     );
   }
 
@@ -263,13 +367,17 @@ class TabelKela extends DataClass implements Insertable<TabelKela> {
           ..write('jam: $jam, ')
           ..write('mapel: $mapel, ')
           ..write('materi: $materi, ')
-          ..write('urutan: $urutan')
+          ..write('urutan: $urutan, ')
+          ..write('jenjang: $jenjang, ')
+          ..write('tingkat: $tingkat, ')
+          ..write('hari: $hari')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, nama, jam, mapel, materi, urutan);
+  int get hashCode =>
+      Object.hash(id, nama, jam, mapel, materi, urutan, jenjang, tingkat, hari);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -279,7 +387,10 @@ class TabelKela extends DataClass implements Insertable<TabelKela> {
           other.jam == this.jam &&
           other.mapel == this.mapel &&
           other.materi == this.materi &&
-          other.urutan == this.urutan);
+          other.urutan == this.urutan &&
+          other.jenjang == this.jenjang &&
+          other.tingkat == this.tingkat &&
+          other.hari == this.hari);
 }
 
 class TabelKelasCompanion extends UpdateCompanion<TabelKela> {
@@ -289,6 +400,9 @@ class TabelKelasCompanion extends UpdateCompanion<TabelKela> {
   final Value<String> mapel;
   final Value<String> materi;
   final Value<int> urutan;
+  final Value<int> jenjang;
+  final Value<int> tingkat;
+  final Value<String> hari;
   final Value<int> rowid;
   const TabelKelasCompanion({
     this.id = const Value.absent(),
@@ -297,6 +411,9 @@ class TabelKelasCompanion extends UpdateCompanion<TabelKela> {
     this.mapel = const Value.absent(),
     this.materi = const Value.absent(),
     this.urutan = const Value.absent(),
+    this.jenjang = const Value.absent(),
+    this.tingkat = const Value.absent(),
+    this.hari = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TabelKelasCompanion.insert({
@@ -306,13 +423,19 @@ class TabelKelasCompanion extends UpdateCompanion<TabelKela> {
     required String mapel,
     required String materi,
     required int urutan,
+    required int jenjang,
+    required int tingkat,
+    required String hari,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        nama = Value(nama),
        jam = Value(jam),
        mapel = Value(mapel),
        materi = Value(materi),
-       urutan = Value(urutan);
+       urutan = Value(urutan),
+       jenjang = Value(jenjang),
+       tingkat = Value(tingkat),
+       hari = Value(hari);
   static Insertable<TabelKela> custom({
     Expression<String>? id,
     Expression<String>? nama,
@@ -320,6 +443,9 @@ class TabelKelasCompanion extends UpdateCompanion<TabelKela> {
     Expression<String>? mapel,
     Expression<String>? materi,
     Expression<int>? urutan,
+    Expression<int>? jenjang,
+    Expression<int>? tingkat,
+    Expression<String>? hari,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -329,6 +455,9 @@ class TabelKelasCompanion extends UpdateCompanion<TabelKela> {
       if (mapel != null) 'mapel': mapel,
       if (materi != null) 'materi': materi,
       if (urutan != null) 'urutan': urutan,
+      if (jenjang != null) 'jenjang': jenjang,
+      if (tingkat != null) 'tingkat': tingkat,
+      if (hari != null) 'hari': hari,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -340,6 +469,9 @@ class TabelKelasCompanion extends UpdateCompanion<TabelKela> {
     Value<String>? mapel,
     Value<String>? materi,
     Value<int>? urutan,
+    Value<int>? jenjang,
+    Value<int>? tingkat,
+    Value<String>? hari,
     Value<int>? rowid,
   }) {
     return TabelKelasCompanion(
@@ -349,6 +481,9 @@ class TabelKelasCompanion extends UpdateCompanion<TabelKela> {
       mapel: mapel ?? this.mapel,
       materi: materi ?? this.materi,
       urutan: urutan ?? this.urutan,
+      jenjang: jenjang ?? this.jenjang,
+      tingkat: tingkat ?? this.tingkat,
+      hari: hari ?? this.hari,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -374,6 +509,15 @@ class TabelKelasCompanion extends UpdateCompanion<TabelKela> {
     if (urutan.present) {
       map['urutan'] = Variable<int>(urutan.value);
     }
+    if (jenjang.present) {
+      map['jenjang'] = Variable<int>(jenjang.value);
+    }
+    if (tingkat.present) {
+      map['tingkat'] = Variable<int>(tingkat.value);
+    }
+    if (hari.present) {
+      map['hari'] = Variable<String>(hari.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -389,6 +533,9 @@ class TabelKelasCompanion extends UpdateCompanion<TabelKela> {
           ..write('mapel: $mapel, ')
           ..write('materi: $materi, ')
           ..write('urutan: $urutan, ')
+          ..write('jenjang: $jenjang, ')
+          ..write('tingkat: $tingkat, ')
+          ..write('hari: $hari, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1621,6 +1768,9 @@ typedef $$TabelKelasTableCreateCompanionBuilder = TabelKelasCompanion Function({
   required String mapel,
   required String materi,
   required int urutan,
+  required int jenjang,
+  required int tingkat,
+  required String hari,
   Value<int> rowid,
 });
 typedef $$TabelKelasTableUpdateCompanionBuilder = TabelKelasCompanion Function({
@@ -1630,6 +1780,9 @@ typedef $$TabelKelasTableUpdateCompanionBuilder = TabelKelasCompanion Function({
   Value<String> mapel,
   Value<String> materi,
   Value<int> urutan,
+  Value<int> jenjang,
+  Value<int> tingkat,
+  Value<String> hari,
   Value<int> rowid,
 });
 
@@ -1709,6 +1862,21 @@ class $$TabelKelasTableFilterComposer extends Composer<_$Db, $TabelKelasTable> {
 
   ColumnFilters<int> get urutan => $composableBuilder(
     column: $table.urutan,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get jenjang => $composableBuilder(
+    column: $table.jenjang,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get tingkat => $composableBuilder(
+    column: $table.tingkat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hari => $composableBuilder(
+    column: $table.hari,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1801,6 +1969,21 @@ class $$TabelKelasTableOrderingComposer
     column: $table.urutan,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get jenjang => $composableBuilder(
+    column: $table.jenjang,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get tingkat => $composableBuilder(
+    column: $table.tingkat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hari => $composableBuilder(
+    column: $table.hari,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TabelKelasTableAnnotationComposer
@@ -1829,6 +2012,15 @@ class $$TabelKelasTableAnnotationComposer
 
   GeneratedColumn<int> get urutan =>
       $composableBuilder(column: $table.urutan, builder: (column) => column);
+
+  GeneratedColumn<int> get jenjang =>
+      $composableBuilder(column: $table.jenjang, builder: (column) => column);
+
+  GeneratedColumn<int> get tingkat =>
+      $composableBuilder(column: $table.tingkat, builder: (column) => column);
+
+  GeneratedColumn<String> get hari =>
+      $composableBuilder(column: $table.hari, builder: (column) => column);
 
   Expression<T> tabelSiswaRefs<T extends Object>(
     Expression<T> Function($$TabelSiswaTableAnnotationComposer a) f,
@@ -1915,6 +2107,9 @@ class $$TabelKelasTableTableManager
                 Value<String> mapel = const Value.absent(),
                 Value<String> materi = const Value.absent(),
                 Value<int> urutan = const Value.absent(),
+                Value<int> jenjang = const Value.absent(),
+                Value<int> tingkat = const Value.absent(),
+                Value<String> hari = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TabelKelasCompanion(
                 id: id,
@@ -1923,6 +2118,9 @@ class $$TabelKelasTableTableManager
                 mapel: mapel,
                 materi: materi,
                 urutan: urutan,
+                jenjang: jenjang,
+                tingkat: tingkat,
+                hari: hari,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1933,6 +2131,9 @@ class $$TabelKelasTableTableManager
                 required String mapel,
                 required String materi,
                 required int urutan,
+                required int jenjang,
+                required int tingkat,
+                required String hari,
                 Value<int> rowid = const Value.absent(),
               }) => TabelKelasCompanion.insert(
                 id: id,
@@ -1941,6 +2142,9 @@ class $$TabelKelasTableTableManager
                 mapel: mapel,
                 materi: materi,
                 urutan: urutan,
+                jenjang: jenjang,
+                tingkat: tingkat,
+                hari: hari,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

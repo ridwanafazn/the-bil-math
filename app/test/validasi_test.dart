@@ -11,6 +11,15 @@ void main() {
     }
   });
 
+  test('nama kelas: wajib dan paling panjang 60 huruf', () {
+    for (final ok in ['Kelas 5 Sore', 'Private Matematika', 'A']) {
+      expect(periksaNamaKelas(ok), isNull, reason: ok);
+    }
+    for (final buruk in ['', '   ', 'x' * 61]) {
+      expect(periksaNamaKelas(buruk), isNotNull, reason: buruk);
+    }
+  });
+
   test('email', () {
     expect(periksaEmail('guru.satu+uji@contoh.co.id'), isNull);
     for (final buruk in ['', 'a@', '@b.com', 'a@b', 'a b@c.com', 'a@b..com']) {

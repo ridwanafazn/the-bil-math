@@ -148,6 +148,18 @@ Get-Content supabase/migrations/0002_akun_menunggu.sql -Raw -Encoding utf8 | Set
 Get-Content supabase/migrations/0003_sinkron_dan_private.sql -Raw -Encoding utf8 | Set-Clipboard
 ```
 
+5. Jalankan [`supabase/migrations/0004_kelas_dan_pemisahan.sql`](supabase/migrations/0004_kelas_dan_pemisahan.sql) dengan cara yang sama (kelas diatur admin, data dipisah per kelas). Setelah itu kosongkan dokumen contoh yang lama, karena tidak punya `kelas_id`:
+
+```powershell
+Get-Content supabase/migrations/0004_kelas_dan_pemisahan.sql -Raw -Encoding utf8 | Set-Clipboard
+```
+
+```sql
+truncate table public.catatan_sinkron;
+```
+
+6. Admin membuat kelas di aplikasi: tab Profil → **Kelola kelas**, lalu menugaskan guru. Guru baru hanya melihat kelas yang ditugaskan kepadanya.
+
 Folder `supabase/uji/` hanya untuk uji di komputer (butuh `initdb`, `pg_ctl`, `psql` di PATH). Jangan dijalankan di Supabase.
 
 ```powershell

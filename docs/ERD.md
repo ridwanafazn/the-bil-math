@@ -37,8 +37,12 @@ erDiagram
     kelas {
         uuid id PK
         jenjang jenjang "sd_bawah | sd_atas | smp | sma_smk | private"
-        smallint tingkat "1 sampai 12"
+        smallint tingkat "1 sampai 12, 0 untuk private"
         text nama "mis. Kelas 5 Sore"
+        text mapel
+        text materi "topik awal, boleh kosong"
+        smallint[] hari "1 Senin sampai 7 Minggu"
+        text jam_mulai "mis. 15.00"
         text peminatan "IPA | IPS | Kejuruan | UTBK, opsional"
         smallint urutan
         bool aktif
@@ -172,11 +176,15 @@ Diagram tidak mengulang kolom ini supaya mudah dibaca.
 
 ### kelas
 - `jenjang` + `tingkat` harus cocok: `sd_bawah` 1–3, `sd_atas` 4–6, `smp` 7–9, `sma_smk` 10–12 (check constraint).
-- Nilai enum `private` sudah ditambahkan `0003`, tetapi constraint di `0001` belum mengizinkannya. Perbaiki sebelum kelas ditulis ke server: kelas private tidak punya tingkat.
+- Kelas `private` bertingkat 0 (constraint diperbaiki di `0004`).
+- `mapel`, `materi`, `hari`, dan `jam_mulai` ditambahkan `0004` sebagai jadwal sederhana di dalam kelas. Tabel `jadwal` per mapel belum dipakai.
+- Nama kelas unik di antara kelas aktif, tanpa membedakan huruf besar. Kelas diarsipkan lewat `deleted_at`; nama kelas arsip boleh dipakai lagi.
+- Hanya admin yang membuat, mengubah, dan mengarsipkan kelas, dan yang menugaskan guru lewat `kelas_guru`. Guru hanya membaca kelas yang ditugaskan dan belum diarsipkan (`kelas_saya()` ikut menyaringnya).
 - Contoh nama: "Kelas 5 Sore", "Kelas 12 IPA – UTBK".
 
 ### kelas_guru
-- Unique `(kelas_id, guru_id)`.
+- Unique `(kelas_id, guru_id)`. Mencabut guru = mengisi `deleted_at`; menugaskan lagi = mengosongkannya (upsert).
+- Satu kelas boleh punya banyak guru, dan satu guru banyak kelas.
 - `wali` = guru yang namanya tercetak di rapor. Kalau tidak ada wali, dipakai guru pengampu pertama.
 
 ### jadwal
@@ -224,15 +232,16 @@ Diagram tidak mengulang kolom ini supaya mudah dibaca.
 
 ## Tabel sementara `catatan_sinkron`
 
-Dipakai prototipe sebagai ganti sinkron relasional (`0003`). Hapus setelah tabel di atas dipakai.
+Dipakai prototipe sebagai ganti sinkron relasional (`0003`, dipisah per kelas oleh `0004`). Hapus setelah tabel di atas dipakai.
 
 | Kolom | Isi |
 |---|---|
 | `kunci` | PK. `sesi:<kelas>\|<tanggal>` atau `arsip:<jenis>\|...` |
 | `isi` | jsonb, maks. 64 KB |
+| `kelas_id` | FK ke `kelas`. Null hanya untuk `arsip:pengaturan` (kop surat) |
 | `server_seq`, `server_updated_at`, `updated_by` | diisi trigger |
 
-RLS: akun aktif boleh baca, tambah, ubah. Tidak ada hapus.
+RLS: admin membaca dan menulis semuanya. Guru membaca dan menulis dokumen yang `kelas_id in kelas_saya()`, dan hanya membaca kop surat (`kelas_id is null` dan `kunci = 'arsip:pengaturan'`). Akun belum aktif tidak melihat apa pun. Tidak ada hapus. Constraint menjaga kunci: `arsip:pengaturan` wajib tanpa kelas, kunci lain wajib punya kelas, dan `sesi:<kelas>|...` wajib memuat `kelas_id` yang sama. Aplikasi mengisi `kelas_id` dari kunci dokumen atau dari kelas siswanya, dan tidak mengirim dokumen yang kelasnya tidak dikenal.
 
 ## Tabel khusus lokal (Drift saja)
 

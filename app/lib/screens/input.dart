@@ -293,7 +293,11 @@ class _InputHarianState extends State<InputHarian> {
             _gantiTanggal,
           ),
           kepingan(LucideIcons.bookOpen, _sesi['mapel']!, _gantiMapel),
-          kepingan(LucideIcons.penLine, _sesi['materi']!, _gantiMateri),
+          kepingan(
+            LucideIcons.penLine,
+            _sesi['materi']!.isEmpty ? 'Isi topik' : _sesi['materi']!,
+            _gantiMateri,
+          ),
         ],
       ),
     );
@@ -318,6 +322,21 @@ class _InputHarianState extends State<InputHarian> {
   @override
   Widget build(BuildContext context) {
     final k = kelas;
+    if (k.siswa.isEmpty) {
+      return Scaffold(
+        appBar: barJudul(context, k.nama, keterangan: '0 siswa'),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Kelas ini belum punya siswa. Tambah siswa dulu dari Data siswa.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: C.muted, fontSize: 12, height: 1.5),
+            ),
+          ),
+        ),
+      );
+    }
     _tinggiBaris = 48 * MediaQuery.textScalerOf(context).scale(1);
     return Scaffold(
       appBar: barJudul(context, k.nama, keterangan: '${k.siswa.length} siswa'),

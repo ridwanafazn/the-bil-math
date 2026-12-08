@@ -168,7 +168,11 @@ void main() {
     expect(adaPerubahan.value, sebelum + 1);
   });
 
-  test('data contoh: satu kelas per jenjang, jadwal harian sedikit', () {
+  test('data contoh: satu kelas per jenjang, jadwal harian sedikit', () async {
+    final d = Db(NativeDatabase.memory());
+    addTearDown(d.close);
+    db = d;
+    await siapkanData();
     expect(
       [for (var j = 0; j < namaJenjang.length; j++) kelasDiJenjang(j).length],
       [1, 1, 1, 1, 1],
@@ -180,6 +184,126 @@ void main() {
         inInclusiveRange(1, 2),
       );
     }
+  });
+
+  KelasServer kelasServer(
+    String id,
+    String nama, {
+    int jenjang = 1,
+    List<int> hari = const [1],
+  }) => (
+    id: id,
+    nama: nama,
+    jenjang: jenjang,
+    tingkat: jenjang == 4 ? 0 : 5,
+    mapel: 'Matematika',
+    materi: '',
+    hari: hari,
+    jam: '15.00',
+  );
+
+  test('kelas dari server: tanpa data contoh, ubah, dan cabut', () async {
+    final d = Db(NativeDatabase.memory())..isiContoh = false;
+    addTearDown(d.close);
+    expect(await d.muat(hari), isEmpty);
+
+    var hasil = await d.gantiKelasDariServer([
+      kelasServer('a', 'Kelas A', hari: [1, 4]),
+      kelasServer('b', 'Private B', jenjang: 4),
+    ]);
+    expect((hasil.idBerubah, hasil.berubah), (true, true));
+    final kelas = await d.muat(hari);
+    expect(kelas.map((k) => k.nama), ['Kelas A', 'Private B']);
+    expect(kelas.first.hari, [1, 4]);
+    expect([kelas.last.jenjang, kelas.last.tingkat], [4, 0]);
+
+    // Sama persis: tidak ada yang berubah.
+    hasil = await d.gantiKelasDariServer([
+      kelasServer('a', 'Kelas A', hari: [1, 4]),
+      kelasServer('b', 'Private B', jenjang: 4),
+    ]);
+    expect((hasil.idBerubah, hasil.berubah), (false, false));
+
+    // Nama dan jadwal diubah admin: id tetap, jadi kursor tidak perlu diulang.
+    hasil = await d.gantiKelasDariServer([
+      kelasServer('a', 'Kelas A Baru', hari: [2]),
+      kelasServer('b', 'Private B', jenjang: 4),
+    ]);
+    expect((hasil.idBerubah, hasil.berubah), (false, true));
+    expect((await d.muat(hari)).first.hari, [2]);
+  });
+
+  test('kelas yang dicabut dibuang bersama datanya, kelas lain utuh', () async {
+    final d = Db(NativeDatabase.memory())..isiContoh = false;
+    addTearDown(d.close);
+    await d.gantiKelasDariServer([
+      kelasServer('a', 'Kelas A'),
+      kelasServer('b', 'Kelas B'),
+    ]);
+    final idB = <String>[];
+    for (final k in await d.muat(hari)) {
+      final s = await d.tambahSiswa(k, 'Siswa ${k.nama}');
+      if (k.id == 'b') idB.add(s.id);
+      await d.tulisArsip('bio|${s.id}', {'ortu': 'Ibu ${k.nama}'});
+      await d.tulisArsip('sesi|${k.id}|$hari', {'mapel': 'IPA'});
+      s.skor = '80';
+      await d.simpan(k, hari);
+      await d.simpanDraf(k, hari);
+    }
+    expect(idB, hasLength(1));
+
+    final hasil = await d.gantiKelasDariServer([kelasServer('a', 'Kelas A')]);
+    expect((hasil.idBerubah, hasil.berubah), (true, true));
+
+    expect((await d.muat(hari)).map((k) => k.nama), ['Kelas A']);
+    expect(await d.select(d.tabelSiswa).get(), hasLength(1));
+    expect(await d.select(d.tabelSesi).get(), hasLength(1));
+    expect(await d.select(d.tabelSesiSiswa).get(), hasLength(1));
+    expect(await d.riwayat(), hasLength(1));
+
+    // Arsip, draf, dan antrean kirim kelas B ikut hilang; milik A utuh.
+    bool milikB(String kunci) =>
+        kunci.contains('Kelas B') ||
+        kunci.startsWith('arsip:sesi|b|') ||
+        kunci.contains(idB.single) ||
+        kunci.startsWith('b|') ||
+        kunci.startsWith('antre:sesi:b|');
+    final arsip = (await d.bacaArsip()).keys;
+    expect(arsip, hasLength(3)); // siswa, bio, dan sesi milik A
+    expect(arsip.where(milikB), isEmpty);
+    expect(
+      (await d.select(d.tabelDraf).get()).map((r) => r.kunci).where(milikB),
+      isEmpty,
+    );
+    final antre = (await d.antrean()).keys;
+    expect(antre.where(milikB), isEmpty);
+    expect(antre, contains('sesi:a|$hari'));
+  });
+
+  test('dokumen sinkron tahu kelasnya, kop surat tanpa kelas', () async {
+    final d = Db(NativeDatabase.memory())..isiContoh = false;
+    addTearDown(d.close);
+    await d.gantiKelasDariServer([kelasServer('a', 'Kelas A')]);
+    final k = (await d.muat(hari)).single;
+    final s = await d.tambahSiswa(k, 'Siswa Satu');
+    await d.tulisArsip('bio|${s.id}', {'ortu': 'Ibu'});
+    await d.tulisArsip('eval|${s.id}|November 2026', {'fokus': '4'});
+    await d.tulisArsip('sesi|a|$hari', {'mapel': 'IPA'});
+    await d.tulisArsip('pengaturan', {'lembaga': 'The Bil Math'});
+    k.siswa.single.skor = '90';
+    await d.simpan(k, hari);
+
+    for (final nama in [
+      'arsip:siswa|${s.id}',
+      'arsip:bio|${s.id}',
+      'arsip:eval|${s.id}|November 2026',
+      'arsip:sesi|a|$hari',
+      'sesi:a|$hari',
+    ]) {
+      expect(await d.kelasDokumen(nama), 'a', reason: nama);
+    }
+    expect(await d.kelasDokumen('arsip:pengaturan'), isNull);
+    expect(await d.kelasDokumen('arsip:bio|tidak-ada'), isNull);
   });
 
   test('tanggal bahasa Indonesia', () {

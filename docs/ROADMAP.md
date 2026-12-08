@@ -2,14 +2,14 @@
 
 ## Urutan lanjutan dari kondisi sekarang
 
-Per 3 Desember 2026 prototipe sudah punya hampir semua layar PRD klien dan sinkron tahap contoh, tetapi isinya data contoh. Pengembangan sedang dijeda. Urutan yang disarankan saat dilanjutkan:
+Per 8 Desember 2026 prototipe sudah punya hampir semua layar PRD klien dan sinkron tahap contoh, tetapi isinya data contoh. Pengembangan sedang dijeda. Urutan yang disarankan saat dilanjutkan:
 
 | No | Tugas | Memenuhi PRD klien |
 |---|---|---|
 | 0 | Uji sinkron dua perangkat dan kirim otomatis di HP; kumpulkan nomor kontak, ambang predikat, daftar kelas, guru, dan mapel | Prasyarat |
 | 1 | Rapor dan rekap kehadiran dihitung dari input harian: predikat, rata-rata kelas, grafik tren, matriks per tanggal, filter mingguan, bulanan, semester, rentang tanggal | §4 laporan 2 dan 3 |
-| 2 | Data induk di server dan layar admin: guru, kelas, mapel, jadwal, penugasan guru. Lebih dulu perbaiki constraint `tingkat_sesuai_jenjang` supaya jenjang `private` diterima | §2B, modul 2 |
-| 3 | Pindahkan sinkron contoh ke tabel siswa, sesi, nilai, dan evaluasi; guru hanya melihat kelasnya | §2, offline persistence |
+| 2 | Data induk di server dan layar admin: guru, kelas, mapel, jadwal, penugasan guru. **Kelas dan penugasan guru sudah selesai** (8 Des 2026, `0004`); sisanya kelola guru, mapel, dan jadwal per mapel | §2B, modul 2 |
+| 3 | Pindahkan sinkron contoh ke tabel siswa, sesi, nilai, dan evaluasi. **Guru hanya melihat kelasnya sudah jalan** lewat `kelas_id` di `catatan_sinkron`; sisanya pindah ke tabel relasional | §2, offline persistence |
 | 4 | Pusat cetak lengkap: simpan PDF ke HP, cetak massal satu kelas dengan progres, kirim ke WhatsApp orang tua | §4, empat tombol aksi |
 | 5 | Kop surat dengan logo, tanda tangan, kelola kalimat siap ketuk | §2B, modul 4 |
 | 6 | Ubah email dan kata sandi, lupa kata sandi | Di luar PRD klien |

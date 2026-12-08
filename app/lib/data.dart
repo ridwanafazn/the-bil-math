@@ -25,13 +25,22 @@ class Baris {
 }
 
 class Kelas {
-  Kelas(this.nama, this.mapel, this.materi, int jumlah, [int mulai = 0])
-    : id = '',
-      jam = jadwalMingguan[nama]?.$2 ?? '',
-      siswa = [
-        for (var i = 0; i < jumlah; i++)
-          Baris(_nama[(mulai + i) % _nama.length], '', i),
-      ];
+  /// Dipakai data contoh. Kelas dari server memakai [Kelas.dari].
+  Kelas(
+    this.nama,
+    this.mapel,
+    this.materi,
+    int jumlah, {
+    int mulai = 0,
+    this.jenjang = 0,
+    this.tingkat = 0,
+    this.hari = const [],
+    this.jam = '',
+  }) : id = '',
+       siswa = [
+         for (var i = 0; i < jumlah; i++)
+           Baris(_nama[(mulai + i) % _nama.length], '', i),
+       ];
   Kelas.dari({
     required this.id,
     required this.nama,
@@ -39,10 +48,23 @@ class Kelas {
     required this.mapel,
     required this.materi,
     required this.siswa,
+    this.jenjang = 0,
+    this.tingkat = 0,
+    this.hari = const [],
   });
   final String id;
   final String nama;
-  String jam;
+
+  /// Indeks di [namaJenjang]: 0 SD bawah, 1 SD atas, 2 SMP, 3 SMA dan SMK,
+  /// 4 private.
+  final int jenjang;
+
+  /// Tingkat sekolah 1 sampai 12, atau 0 untuk private.
+  final int tingkat;
+
+  /// Hari mengajar, 1 = Senin sampai 7 = Minggu.
+  final List<int> hari;
+  final String jam;
   final String mapel;
   final String materi;
   final List<Baris> siswa;
@@ -65,50 +87,86 @@ const _nama = [
   'Jihan Aulia',
 ];
 
-/// Jadwal contoh: hari (1 = Senin) dan jam mulai. Tiap hari ada satu atau dua
-/// kelas.
-const jadwalMingguan = <String, (List<int>, String)>{
-  'Kelas 2 Pelangi': ([1, 4], '15.00'),
-  'Kelas 5 Sore': ([2, 5], '15.00'),
-  'Kelas 8 A': ([1, 4], '16.30'),
-  'Kelas 11 UTBK': ([2, 6], '18.30'),
-  'Private Matematika': ([3, 5, 7], '19.30'),
-};
-
-/// Satu kelas per jenjang, masing-masing dua siswa.
+/// Satu kelas per jenjang, masing-masing dua siswa. Hanya untuk mode contoh,
+/// tanpa server. Tiap hari ada satu atau dua kelas.
 List<Kelas> jadwalContoh() => [
-  Kelas('Kelas 2 Pelangi', 'Tematik', 'Lingkungan sekitar', 2),
-  Kelas('Kelas 5 Sore', 'Matematika', 'Pecahan campuran', 2, 2),
-  Kelas('Kelas 8 A', 'IPA', 'Sistem pencernaan', 2, 4),
-  Kelas('Kelas 11 UTBK', 'Penalaran', 'Silogisme', 2, 6),
-  Kelas('Private Matematika', 'Matematika', 'Aljabar dasar', 2, 8),
+  Kelas(
+    'Kelas 2 Pelangi',
+    'Tematik',
+    'Lingkungan sekitar',
+    2,
+    jenjang: 0,
+    tingkat: 2,
+    hari: [1, 4],
+    jam: '15.00',
+  ),
+  Kelas(
+    'Kelas 5 Sore',
+    'Matematika',
+    'Pecahan campuran',
+    2,
+    mulai: 2,
+    jenjang: 1,
+    tingkat: 5,
+    hari: [2, 5],
+    jam: '15.00',
+  ),
+  Kelas(
+    'Kelas 8 A',
+    'IPA',
+    'Sistem pencernaan',
+    2,
+    mulai: 4,
+    jenjang: 2,
+    tingkat: 8,
+    hari: [1, 4],
+    jam: '16.30',
+  ),
+  Kelas(
+    'Kelas 11 UTBK',
+    'Penalaran',
+    'Silogisme',
+    2,
+    mulai: 6,
+    jenjang: 3,
+    tingkat: 11,
+    hari: [2, 6],
+    jam: '18.30',
+  ),
+  Kelas(
+    'Private Matematika',
+    'Matematika',
+    'Aljabar dasar',
+    2,
+    mulai: 8,
+    jenjang: 4,
+    hari: [3, 5, 7],
+    jam: '19.30',
+  ),
 ];
 
 /// Kelas yang dijadwalkan pada satu tanggal, urut jam.
 List<Kelas> jadwalPada(DateTime t) => [
   for (final k in semuaKelas)
-    if (jadwalMingguan[k.nama]?.$1.contains(t.weekday) ?? false) k,
+    if (k.hari.contains(t.weekday)) k,
 ]..sort((a, b) => a.jam.compareTo(b.jam));
 
-/// Semua kelas, dan yang dijadwalkan hari ini (objek yang sama).
-final semuaKelas = jadwalContoh();
-final jadwalHariIni = jadwalPada(DateTime.now());
+/// Semua kelas yang boleh dilihat akun ini, dan yang dijadwalkan hari ini
+/// (objek yang sama). Diisi oleh `siapkanData`.
+final semuaKelas = <Kelas>[];
+final jadwalHariIni = <Kelas>[];
 
 const namaJenjang = ['SD Bawah', 'SD Atas', 'SMP', 'SMA dan SMK', 'Private'];
 
-/// 0 SD bawah, 1 SD atas, 2 SMP, 3 SMA dan SMK, 4 kelas private. Selain
-/// private, dibaca dari angka di nama kelas.
-int jenjangKelas(Kelas k) {
-  if (k.nama.startsWith('Private')) return 4;
-  final n = int.tryParse(RegExp(r'\d+').stringMatch(k.nama) ?? '') ?? 1;
-  return n <= 3
-      ? 0
-      : n <= 6
-      ? 1
-      : n <= 9
-      ? 2
-      : 3;
-}
+/// Nilai enum `jenjang` di server, urutannya sama dengan [namaJenjang].
+const kodeJenjang = ['sd_bawah', 'sd_atas', 'smp', 'sma_smk', 'private'];
+
+/// Rentang tingkat sekolah tiap jenjang, sama dengan constraint di server.
+const rentangTingkat = <(int, int)>[(1, 3), (4, 6), (7, 9), (10, 12), (0, 0)];
+
+const namaHari = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+
+int jenjangKelas(Kelas k) => k.jenjang;
 
 List<Kelas> kelasDiJenjang(int jenjang) =>
     semuaKelas.where((k) => jenjangKelas(k) == jenjang).toList();
@@ -193,12 +251,16 @@ Map<String, String> _gabung(String kunci, Map<String, String> bawaan) => {
 String kunciBio(Baris s) => 'bio|${s.id.isEmpty ? s.nama : s.id}';
 String kunciEvaluasi(Baris s, String periode) =>
     'eval|${s.id.isEmpty ? s.nama : s.id}|$periode';
-String kunciSesi(Kelas k, String tanggal) => 'sesi|${k.nama}|$tanggal';
+
+/// Memakai id kelas, bukan nama: admin boleh mengganti nama kelas, dan nama
+/// kelas arsip boleh dipakai lagi.
+String kunciSesi(Kelas k, String tanggal) =>
+    'sesi|${k.id.isEmpty ? k.nama : k.id}|$tanggal';
 
 /// Kelas asal seorang siswa (untuk laporan gabungan beberapa kelas).
 Kelas kelasDari(Baris s) => semuaKelas.firstWhere(
   (k) => k.siswa.contains(s),
-  orElse: () => semuaKelas.first,
+  orElse: () => Kelas('', '', '', 0),
 );
 
 const statusSiswa = ['Aktif', 'Cuti', 'Lulus'];

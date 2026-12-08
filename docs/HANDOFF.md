@@ -1,6 +1,6 @@
 # Handoff — The Bil Math
 
-Terakhir diperbarui: 3 Desember 2026
+Terakhir diperbarui: 8 Desember 2026
 
 ## Status saat ini
 
@@ -16,21 +16,25 @@ Pengembangan dijeda 3 Desember 2026 atas permintaan pemilik proyek. Aplikasi mas
 - Empat laporan PDF A4. Pratinjau baru dibuat setelah ikon mata ditekan; bagikan dan cetak tidak perlu pratinjau.
 - Kop surat untuk admin. Profil: ubah nama, status sinkron, keluar.
 - Navigasi melayang Hari ini, Kalender, Cetak, Profil dengan tepi buram yang memudar.
+- **Kelola kelas oleh admin** (8 Des 2026): Profil → Kelola kelas. Admin membuat, mengubah, mengarsipkan kelas (nama, jenjang, tingkat, mapel, hari, jam, topik awal) dan menugaskan satu atau banyak guru. Guru tidak bisa membuat kelas. Layar ini butuh internet dan menulis langsung ke tabel `kelas` dan `kelas_guru`; kode di `app/lib/screens/kelola_kelas.dart`.
+- **Data dipisah per kelas**: tiap HP hanya menerima kelas yang ditugaskan ke akunnya (RLS `0004`), beserta siswa, absensi, nilai, dan evaluasi kelas itu. Kelas yang dicabut dibuang dari HP guru berikut datanya. Guru tanpa kelas melihat penjelasan di Beranda dan Cetak.
 
 ### Data contoh
 
-- Lima kelas, satu per jenjang, masing-masing dua siswa (`jadwalContoh` di `app/lib/data.dart`). Jadwal satu atau dua kelas per hari. Tidak ada riwayat contoh.
+- Mode contoh (tanpa `env/dev.json`): lima kelas, satu per jenjang, masing-masing dua siswa (`jadwalContoh` di `app/lib/data.dart`). Dengan server, kelas contoh **tidak** dibuat lagi di HP; kelas hanya datang dari admin.
 - Nilai, tren, dan kehadiran di PDF **masih angka contoh**, belum dihitung dari input harian.
-- Database lokal bernama `bilmath2`. Berkas lama `bilmath` dibiarkan di perangkat, tidak dibaca lagi.
-- Id kelas contoh berversi 2, jadi dokumen lama di server untuk kelas yang sudah tidak ada diabaikan. Isian kop surat tidak terikat kelas, jadi tetap terbawa.
+- Database lokal bernama `bilmath3` (kolom kelas bertambah). Berkas lama `bilmath` dan `bilmath2` dibiarkan di perangkat, tidak dibaca lagi; perubahan yang belum terkirim di berkas lama hilang.
+- Id kelas dari server berupa uuid; dokumen lama di `catatan_sinkron` tanpa `kelas_id` tidak lagi terbaca guru.
 - Bawaan kop: alamat dan nama pimpinan sudah asli, nomor kontak di kode masih contoh. Isian pengaturan yang tersimpan di server menang atas bawaan.
 
 ### Sinkron
 
-- Satu tabel dokumen `catatan_sinkron` (`supabase/migrations/0003_sinkron_dan_private.sql`, sudah dijalankan di server). Tahap contoh; harus pindah ke tabel relasional di [ERD](ERD.md) sebelum dipakai sungguhan.
+- Satu tabel dokumen `catatan_sinkron` (`0003`, kini dengan kolom `kelas_id` dan RLS per kelas dari `0004`). Tahap contoh; siswa, sesi, dan evaluasi harus pindah ke tabel relasional di [ERD](ERD.md) sebelum dipakai sungguhan. Kelas dan penugasan guru sudah relasional.
+- Urutan satu putaran: tarik kelas, kirim antrean, tarik dokumen. Kalau himpunan kelas berubah (guru baru ditugaskan atau dicabut), kursor ditarik ulang dari awal supaya riwayat kelas baru ikut datang.
 - Kirim: 5 detik setelah ada simpanan baru. Tarik: saat dibuka, saat kembali ke aplikasi, dan tiap 5 menit selagi di layar. Ada tombol manual di beranda dan Profil.
-- Diuji: tes otomatis, dan sinkron dari A35 ke server asli berhasil. Belum diuji: kirim otomatis setelah simpan di HP sungguhan, dan satu perubahan yang diikuti sampai muncul di perangkat kedua.
-- Batas: semua akun aktif berbagi seluruh data; dua guru mengubah kelas dan tanggal yang sama, yang terakhir terkirim menang; aplikasi tertutup tidak sinkron.
+- Diuji: tes otomatis, dan sinkron dari A35 ke server asli berhasil. Diuji juga pada 8 Des 2026 dengan dua akun berbeda di server asli, admin di browser dan guru di A35: admin membuat dua kelas dengan guru berbeda, A35 hanya menerima kelas miliknya; siswa baru dari A35 sampai ke admin; guru dicabut maka kelas dan siswanya hilang dari A35; guru ditugaskan ulang maka kelas dan riwayatnya kembali. Kelas uji sudah diarsipkan. Belum diuji: kirim otomatis setelah simpan di HP sungguhan, dan dua guru yang mengisi kelas yang sama.
+- Batas: guru satu kelas berbagi data kelas itu; dua guru mengubah kelas dan tanggal yang sama, yang terakhir terkirim menang; aplikasi tertutup tidak sinkron. Kalau admin mencabut guru saat HP guru masih punya antrean kirim untuk kelas itu, kirimannya ditolak server sekali, lalu dibuang pada putaran berikutnya.
+- Admin melihat semua kelas dan semua data. Kop surat hanya bisa ditulis admin.
 - Sebelum dipakai sungguhan, bersihkan sisa data contoh di server lewat SQL Editor: `truncate table public.catatan_sinkron;`. Ini juga menghapus isian kop surat di server.
 
 ### APK
@@ -46,14 +50,14 @@ cd app; flutter build apk --release --dart-define-from-file=../env/dev.json
 
 ### Server dan akun
 
-- Supabase: Auth, `0001`, `0002`, dan `0003` sudah dijalankan. Tabel relasional dari `0001` belum dibaca atau ditulis aplikasi.
+- Supabase: Auth, `0001`, `0002`, dan `0003` sudah dijalankan. `0004` sudah dijalankan di server dev dan `catatan_sinkron` sudah dikosongkan; server baru perlu langkah yang sama. Tabel `kelas` dan `kelas_guru` dibaca dan ditulis aplikasi; tabel relasional lain dari `0001` belum.
 - Pendaftaran guru terbuka dengan SMTP Brevo. Pengirim Gmail ditulis ulang Brevo menjadi `...@brevosend.com` sampai ada domain sendiri.
 - Aturan kata sandi di dashboard Supabase ([README](../README.md#pendaftaran-guru)) belum dikonfirmasi pemilik.
 - Cloudinary belum dibuat.
 
 ### Belum ada
 
-Rapor dan rekap dari input harian, saring laporan per rentang tanggal, kelola guru, kelas, dan jadwal, pembatasan guru per kelas, simpan PDF ke HP, kirim ke nomor WhatsApp, logo dan tanda tangan di kop, ubah email dan kata sandi, notifikasi. Urutannya di [ROADMAP](ROADMAP.md#urutan-lanjutan-dari-kondisi-sekarang).
+Rapor dan rekap dari input harian, saring laporan per rentang tanggal, kelola guru, mapel, dan jadwal per mapel, simpan PDF ke HP, kirim ke nomor WhatsApp, logo dan tanda tangan di kop, ubah email dan kata sandi, notifikasi. Urutannya di [ROADMAP](ROADMAP.md#urutan-lanjutan-dari-kondisi-sekarang).
 
 ### Aturan kerja
 
@@ -88,6 +92,7 @@ Pemilik bimbel meminta aplikasi laporan nilai yang sederhana untuk guru ("di Exc
 | Pratinjau lewat Flutter web, tanpa emulator | Permintaan pemilik proyek |
 | Logo "Satu dan Nol" final | Disetujui pemilik proyek, 3 Des 2026 |
 | Lima jenjang, termasuk Private | Permintaan pemilik proyek |
+| Kelas diatur admin saja; satu kelas boleh banyak guru; guru hanya melihat kelas yang ditugaskan | Keputusan pemilik proyek, 8 Des 2026. Mencegah kelas ganda dan data tercampur; sesuai RLS di `0001` |
 | Guru dan admin boleh tambah, ubah, hapus siswa | Permintaan pemilik proyek |
 | Dokumen di repo sebagai Markdown | Ikut versi git, terbaca agen berikutnya |
 
