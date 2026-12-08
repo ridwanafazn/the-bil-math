@@ -158,7 +158,13 @@ Get-Content supabase/migrations/0004_kelas_dan_pemisahan.sql -Raw -Encoding utf8
 truncate table public.catatan_sinkron;
 ```
 
-6. Admin membuat kelas di aplikasi: tab Profil → **Kelola kelas**, lalu menugaskan guru. Guru baru hanya melihat kelas yang ditugaskan kepadanya.
+6. Jalankan [`supabase/migrations/0005_guru_kelola_kelas.sql`](supabase/migrations/0005_guru_kelola_kelas.sql) dengan cara yang sama (guru membuat, mengubah, dan mengarsipkan kelasnya sendiri). Tidak perlu mengosongkan data.
+
+```powershell
+Get-Content supabase/migrations/0005_guru_kelola_kelas.sql -Raw -Encoding utf8 | Set-Clipboard
+```
+
+7. Setiap akun membuat kelasnya di aplikasi: tab Profil → **Kelola kelas**. Guru hanya melihat kelas buatannya dan kelas yang ditugaskan admin. Admin melihat semua kelas dan menugaskan guru.
 
 Folder `supabase/uji/` hanya untuk uji di komputer (butuh `initdb`, `pg_ctl`, `psql` di PATH). Jangan dijalankan di Supabase.
 

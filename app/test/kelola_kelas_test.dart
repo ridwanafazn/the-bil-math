@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:the_bil_math/auth.dart';
 import 'package:the_bil_math/data.dart';
 import 'package:the_bil_math/db.dart';
 import 'package:the_bil_math/main.dart';
@@ -66,6 +67,42 @@ void main() {
     expect(find.text('Kelas 7'), findsOneWidget);
   });
 
+  test('arsip kelas: admin semua, guru hanya buatannya', () {
+    addTearDown(() => adalahAdmin.value = false);
+    // Di luar server idAkun null, jadi tidak ada kelas yang "buatan sendiri".
+    final buatan = KelasAdmin(id: 'k1', dibuatOleh: 'guru-1');
+    final lama = KelasAdmin(id: 'k2');
+    adalahAdmin.value = false;
+    expect(bolehArsipkan(buatan), isFalse);
+    expect(bolehArsipkan(lama), isFalse);
+    adalahAdmin.value = true;
+    expect(bolehArsipkan(buatan), isTrue);
+    expect(bolehArsipkan(lama), isTrue);
+  });
+
+  testWidgets('pilih guru pengampu hanya tampil untuk admin', (tester) async {
+    tester.view.physicalSize = const Size(390, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(() => adalahAdmin.value = false);
+    Widget layar() => MaterialApp(
+      theme: buildTheme(),
+      home: const FormKelas(null, [(id: 'g1', nama: 'Guru Satu')]),
+    );
+
+    adalahAdmin.value = false;
+    await tester.pumpWidget(layar());
+    expect(find.text('Guru pengampu'), findsNothing);
+    expect(find.text('Simpan'), findsOneWidget);
+
+    // Layar baru: peran dibaca saat layar dibuka, seperti di aplikasi.
+    await tester.pumpWidget(const SizedBox());
+    adalahAdmin.value = true;
+    await tester.pumpWidget(layar());
+    await tester.pumpAndSettle();
+    expect(find.text('Guru pengampu'), findsOneWidget);
+  });
+
   testWidgets('guru tanpa kelas melihat penjelasan, bukan layar rusak', (
     tester,
   ) async {
@@ -85,7 +122,7 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('Cetak'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Admin perlu menugaskan Anda'), findsOneWidget);
+    expect(find.textContaining('Buat kelas lewat Profil'), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel('Kalender'));
     await tester.pumpAndSettle();

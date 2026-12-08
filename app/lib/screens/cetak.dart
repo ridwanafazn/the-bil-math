@@ -104,8 +104,8 @@ class _CetakState extends State<Cetak> {
               child: Padding(
                 padding: EdgeInsets.all(24),
                 child: Text(
-                  'Belum ada kelas. Admin perlu menugaskan Anda ke sebuah '
-                  'kelas, lalu sinkronkan.',
+                  'Belum ada kelas. Buat kelas lewat Profil, lalu Kelola '
+                  'kelas.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: C.muted, fontSize: 12, height: 1.5),
                 ),
@@ -117,7 +117,9 @@ class _CetakState extends State<Cetak> {
     }
     // Setelah sinkron, daftar kelas dibaca ulang: ambil objek yang baru.
     kelas = semuaKelas.firstWhere(
-      (k) => k.nama == kelas.nama,
+      // Id, bukan nama: dua guru boleh punya kelas bernama sama, dan admin
+      // melihat keduanya. Kelas contoh belum punya id.
+      (k) => k.id.isEmpty ? k.nama == kelas.nama : k.id == kelas.id,
       orElse: () => semuaKelas.first,
     );
     // Semua yang memengaruhi isi PDF.

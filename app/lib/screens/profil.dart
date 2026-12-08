@@ -46,7 +46,7 @@ class _ProfilState extends State<Profil> {
     if (mounted) setState(() {});
   }
 
-  /// Setelah admin mengubah kelas, ambil hasilnya ke HP ini juga.
+  /// Setelah kelas diubah, ambil hasilnya ke HP ini juga.
   Future<void> _kelolaKelas() async {
     await buka<void>(context, const KelolaKelas());
     if (!mounted) return;
@@ -132,8 +132,9 @@ class _ProfilState extends State<Profil> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Persetujuan butuh server; kop surat bisa dicoba di mode contoh.
-              if (adalahAdmin.value) ...[
+              // Kelas dan persetujuan butuh server; kop surat bisa dicoba di
+              // mode contoh.
+              if (supabaseSiap) ...[
                 TombolAksi(
                   label: 'Kelola kelas',
                   icon: LucideIcons.school,
@@ -141,6 +142,8 @@ class _ProfilState extends State<Profil> {
                   onPressed: _kelolaKelas,
                 ),
                 const SizedBox(height: 8),
+              ],
+              if (adalahAdmin.value) ...[
                 TombolAksi(
                   label: 'Persetujuan akun',
                   icon: LucideIcons.userCheck,

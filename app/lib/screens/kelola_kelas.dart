@@ -3,16 +3,18 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../auth.dart';
 import '../data.dart';
 import '../theme.dart';
 import '../ui.dart';
 import '../validasi.dart';
 import 'layar_auth.dart' show LabelKolom;
 
-/// Satu kelas seperti dilihat admin: data kelas dan guru yang ditugaskan.
+/// Satu kelas di server: data kelas dan guru yang ditugaskan.
 class KelasAdmin {
   KelasAdmin({
     this.id = '',
+    this.dibuatOleh,
     this.nama = '',
     this.jenjang = 1,
     this.tingkat = 4,
@@ -26,6 +28,9 @@ class KelasAdmin {
 
   /// Kosong untuk kelas yang belum disimpan.
   String id;
+
+  /// Id akun pembuat. Null untuk kelas lama: hanya admin yang mengarsipkannya.
+  final String? dibuatOleh;
   String nama;
   int jenjang;
   int tingkat;
@@ -51,13 +56,26 @@ class KelasAdmin {
 
 typedef GuruAkun = ({String id, String nama});
 
-/// Semua kelas aktif beserta penugasannya, dan daftar guru untuk dipilih.
+/// Id akun yang sedang masuk. Null di mode contoh.
+String? get idAkun =>
+    supabaseSiap ? Supabase.instance.client.auth.currentUser?.id : null;
+
+/// Admin boleh mengarsipkan semua kelas. Guru hanya kelas buatannya.
+bool bolehArsipkan(KelasAdmin k) =>
+    adalahAdmin.value || (k.dibuatOleh != null && k.dibuatOleh == idAkun);
+
+/// Kelas aktif yang boleh dilihat akun ini beserta penugasannya, dan daftar
+/// guru untuk dipilih. Guru hanya mendapat kelasnya sendiri (diatur RLS) dan
+/// tidak memuat daftar guru.
 Future<({List<KelasAdmin> kelas, List<GuruAkun> guru})> muatKelasAdmin(
   SupabaseClient client,
 ) async {
   final kelas = await client
       .from('kelas')
-      .select('id, nama, jenjang, tingkat, mapel, materi, hari, jam_mulai')
+      .select(
+        'id, nama, jenjang, tingkat, mapel, materi, hari, jam_mulai, '
+        'dibuat_oleh',
+      )
       .isFilter('deleted_at', null)
       .order('nama', ascending: true)
       .timeout(const Duration(seconds: 15));
@@ -68,13 +86,15 @@ Future<({List<KelasAdmin> kelas, List<GuruAkun> guru})> muatKelasAdmin(
       .timeout(const Duration(seconds: 15));
   // Dari profiles, bukan guru_publik: view itu juga memuat akun yang belum
   // disetujui. Admin boleh membaca semua profil.
-  final guru = await client
-      .from('profiles')
-      .select('id, nama')
-      .eq('aktif', true)
-      .isFilter('deleted_at', null)
-      .order('nama', ascending: true)
-      .timeout(const Duration(seconds: 15));
+  final guru = adalahAdmin.value
+      ? await client
+            .from('profiles')
+            .select('id, nama')
+            .eq('aktif', true)
+            .isFilter('deleted_at', null)
+            .order('nama', ascending: true)
+            .timeout(const Duration(seconds: 15))
+      : const <Map<String, dynamic>>[];
   final per = <String, Set<String>>{};
   for (final t in tugas) {
     (per[t['kelas_id'] as String] ??= {}).add(t['guru_id'] as String);
@@ -86,6 +106,7 @@ Future<({List<KelasAdmin> kelas, List<GuruAkun> guru})> muatKelasAdmin(
             if (kodeJenjang.indexOf('${r['jenjang']}') case final j when j >= 0)
               KelasAdmin(
                 id: r['id'] as String,
+                dibuatOleh: r['dibuat_oleh'] as String?,
                 nama: r['nama'] as String,
                 jenjang: j,
                 tingkat: (r['tingkat'] as num).toInt(),
@@ -113,13 +134,24 @@ Future<({List<KelasAdmin> kelas, List<GuruAkun> guru})> muatKelasAdmin(
 /// Menambah atau mengubah data kelas. Mengembalikan id kelasnya.
 Future<String> simpanDataKelas(SupabaseClient client, KelasAdmin k) async {
   if (k.id.isEmpty) {
-    final r = await client
-        .from('kelas')
-        .insert(k.barisServer)
-        .select('id')
-        .single()
+    // Lewat fungsi server: kelas dan pengampunya dibuat sekaligus, jadi guru
+    // tidak pernah punya kelas yang tak bisa ia buka.
+    final b = k.barisServer;
+    final id = await client
+        .rpc(
+          'buat_kelas',
+          params: {
+            'p_nama': b['nama'],
+            'p_jenjang': b['jenjang'],
+            'p_tingkat': b['tingkat'],
+            'p_mapel': b['mapel'],
+            'p_materi': b['materi'],
+            'p_hari': b['hari'],
+            'p_jam': b['jam_mulai'],
+          },
+        )
         .timeout(const Duration(seconds: 15));
-    return r['id'] as String;
+    return id as String;
   }
   // select(): penolakan diam-diam oleh RLS (nol baris) ikut terdeteksi.
   final r = await client
@@ -176,7 +208,7 @@ String galatKelas(Object e) {
   debugPrint('$e');
   if (e is PostgrestException) {
     if (e.code == '23505') return 'Nama kelas sudah dipakai.';
-    if (e.code == '42501') return 'Hanya admin yang boleh mengatur kelas.';
+    if (e.code == '42501') return 'Anda tidak punya izin untuk kelas ini.';
   }
   return 'Belum tersimpan. Periksa internet lalu coba lagi.';
 }
@@ -185,7 +217,8 @@ String ringkasHari(List<int> hari) => hari.isEmpty
     ? 'Belum ada jadwal'
     : ([...hari]..sort()).map((h) => namaHari[h - 1]).join(', ');
 
-/// Khusus admin: daftar kelas, tambah, ubah, arsipkan, dan tugaskan guru.
+/// Daftar kelas, tambah, ubah, dan arsipkan. Admin melihat semua kelas dan
+/// menugaskan guru; guru hanya kelasnya sendiri.
 class KelolaKelas extends StatefulWidget {
   const KelolaKelas({super.key});
 
@@ -265,7 +298,9 @@ class _KelolaKelasState extends State<KelolaKelas> {
                                 keterangan:
                                     '${namaJenjang[k.jenjang]} · ${k.mapel} · '
                                     '${ringkasHari(k.hari)}',
-                                nilai: k.guru.isEmpty
+                                nilai: !adalahAdmin.value
+                                    ? null
+                                    : k.guru.isEmpty
                                     ? 'Tanpa guru'
                                     : k.guru
                                               .map((g) => nama[g] ?? 'Guru')
@@ -318,6 +353,7 @@ class _FormKelasState extends State<FormKelas> {
       ? KelasAdmin()
       : KelasAdmin(
           id: widget.kelas!.id,
+          dibuatOleh: widget.kelas!.dibuatOleh,
           nama: widget.kelas!.nama,
           jenjang: widget.kelas!.jenjang,
           tingkat: widget.kelas!.tingkat,
@@ -355,8 +391,12 @@ class _FormKelasState extends State<FormKelas> {
       // yang sama, bukan membuat yang kedua.
       _k.id = await simpanDataKelas(client, _k);
       _tersimpan = true;
-      await simpanPenugasan(client, _k.id, _k.guru, _guruLama);
-      _guruLama = {..._k.guru};
+      // Penugasan guru lain hanya urusan admin. Guru yang membuat kelas sudah
+      // otomatis menjadi pengampunya oleh fungsi server.
+      if (adalahAdmin.value) {
+        await simpanPenugasan(client, _k.id, _k.guru, _guruLama);
+        _guruLama = {..._k.guru};
+      }
     } catch (e) {
       pesan.showSnackBar(SnackBar(content: Text(galatKelas(e))));
       return;
@@ -638,25 +678,26 @@ class _FormKelasState extends State<FormKelas> {
                     decoration: const InputDecoration(fillColor: C.card),
                   ),
                 ),
-                _baris(
-                  'Guru pengampu',
-                  Grup(
-                    children: [
-                      Sel(
-                        judul: dipilih.isEmpty
-                            ? 'Belum ada guru'
-                            : dipilih.join(', '),
-                        keterangan: dipilih.isEmpty
-                            ? 'Guru hanya melihat kelas yang ditugaskan.'
-                            : null,
-                        onTap: _pilihGuru,
-                      ),
-                    ],
+                if (adalahAdmin.value)
+                  _baris(
+                    'Guru pengampu',
+                    Grup(
+                      children: [
+                        Sel(
+                          judul: dipilih.isEmpty
+                              ? 'Belum ada guru'
+                              : dipilih.join(', '),
+                          keterangan: dipilih.isEmpty
+                              ? 'Guru hanya melihat kelas yang ditugaskan.'
+                              : null,
+                          onTap: _pilihGuru,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
                 const SizedBox(height: 6),
                 TombolAksi(label: 'Simpan', onPressed: _simpan),
-                if (widget.kelas != null) ...[
+                if (widget.kelas != null && bolehArsipkan(widget.kelas!)) ...[
                   const SizedBox(height: 8),
                   TombolAksi(
                     label: 'Arsipkan kelas',

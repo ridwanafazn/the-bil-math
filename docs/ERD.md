@@ -178,8 +178,11 @@ Diagram tidak mengulang kolom ini supaya mudah dibaca.
 - `jenjang` + `tingkat` harus cocok: `sd_bawah` 1–3, `sd_atas` 4–6, `smp` 7–9, `sma_smk` 10–12 (check constraint).
 - Kelas `private` bertingkat 0 (constraint diperbaiki di `0004`).
 - `mapel`, `materi`, `hari`, dan `jam_mulai` ditambahkan `0004` sebagai jadwal sederhana di dalam kelas. Tabel `jadwal` per mapel belum dipakai.
-- Nama kelas unik di antara kelas aktif, tanpa membedakan huruf besar. Kelas diarsipkan lewat `deleted_at`; nama kelas arsip boleh dipakai lagi.
-- Hanya admin yang membuat, mengubah, dan mengarsipkan kelas, dan yang menugaskan guru lewat `kelas_guru`. Guru hanya membaca kelas yang ditugaskan dan belum diarsipkan (`kelas_saya()` ikut menyaringnya).
+- `dibuat_oleh` (`0005`) diisi server dari akun yang membuat kelas. Kelas lama bernilai null.
+- Nama kelas unik per pembuat di antara kelas aktif, tanpa membedakan huruf besar dan spasi tepi. Dua guru boleh sama-sama punya "Kelas 5 Sore". Kelas diarsipkan lewat `deleted_at`; nama kelas arsip boleh dipakai lagi.
+- Guru membuat kelas lewat fungsi `buat_kelas(...)` (`0005`): kelas dan baris `kelas_guru` untuk pembuatnya dibuat sekaligus. Insert langsung ke `kelas` tetap hanya untuk admin. Admin yang membuat kelas tidak ikut menjadi pengampu.
+- Guru pengampu boleh mengubah isi kelas (nama, jenjang, mapel, jadwal, topik). Hanya pembuat atau admin yang boleh mengarsipkan; kelas tanpa pembuat hanya bisa diarsipkan admin. Trigger `jaga_kelas` menolak pergantian `dibuat_oleh` dan `id`.
+- Menugaskan guru lain lewat `kelas_guru` tetap hanya admin. Guru membaca kelas yang ditugaskan dan belum diarsipkan (`kelas_saya()` ikut menyaringnya).
 - Contoh nama: "Kelas 5 Sore", "Kelas 12 IPA – UTBK".
 
 ### kelas_guru
@@ -270,7 +273,8 @@ Fungsi bantu: `is_admin()` dan `kelas_saya()` (kelas dari `kelas_guru` untuk `au
 | Tabel | Admin | Guru: baca | Guru: tulis |
 |---|---|---|---|
 | `profiles` | semua | dirinya + guru lain (nama saja, lewat view `guru_publik`) | dirinya: `nama`, `no_hp`, `ttd_*` |
-| `kelas`, `jadwal` | semua | `id in kelas_saya()` | — |
+| `kelas` | semua | `id in kelas_saya()` | buat lewat `buat_kelas()`; update kalau `id in kelas_saya()`, arsip hanya pembuat |
+| `jadwal` | semua | `kelas_id in kelas_saya()` | — |
 | `kelas_guru` | semua | baris miliknya | — |
 | `mapel`, `quick_tag`, `periode`, `pengaturan` | semua | semua | — |
 | `siswa` | semua | `kelas_id in kelas_saya()` | — |

@@ -128,12 +128,13 @@ select uji.sama(count(*), 1, 'admin boleh ubah nilai lama')
   from public.sesi_siswa where skor = 95;
 reset role;
 
--- ---------- kelas: hanya admin yang mengatur
+-- ---------- kelas: penugasan dan tulis langsung tetap tertutup untuk guru
 set role authenticated;
 set request.jwt.claim.sub = '22222222-0000-0000-0000-000000000002';
 select uji.ditolak($$insert into public.kelas (jenjang, tingkat, nama)
-  values ('smp', 7, 'Kelas 7')$$, 'guru membuat kelas');
-select uji.ditolak($$update public.kelas set nama = 'x'$$, 'guru mengubah kelas');
+  values ('smp', 7, 'Kelas 7')$$, 'guru menulis kelas langsung, harus lewat buat_kelas');
+select uji.ditolak($$update public.kelas set nama = 'x'
+  where id = 'c0000000-0000-0000-0000-00000000000b'$$, 'guru mengubah kelas guru lain');
 select uji.ditolak($$insert into public.kelas_guru (kelas_id, guru_id) values
   ('c0000000-0000-0000-0000-00000000000b', auth.uid())$$, 'guru menugaskan diri');
 select uji.ditolak($$update public.kelas_guru set deleted_at = now()$$,
@@ -145,7 +146,8 @@ insert into public.kelas (id, jenjang, tingkat, nama, mapel, hari, jam_mulai) va
    'Matematika', '{3,5}', '19.30');
 select uji.sama(count(*), 3, 'admin melihat semua kelas') from public.kelas;
 select uji.ditolak($$insert into public.kelas (jenjang, tingkat, nama)
-  values ('smp', 8, 'kelas 8')$$, 'nama kelas kembar tanpa beda huruf');
+  values ('private', 0, ' PRIVATE matematika ')$$,
+  'nama kelas kembar milik pembuat yang sama, beda huruf dan spasi');
 select uji.ditolak($$insert into public.kelas (jenjang, tingkat, nama)
   values ('private', 5, 'Private Salah')$$, 'private dengan tingkat');
 select uji.ditolak($$insert into public.kelas (jenjang, tingkat, nama)
@@ -221,6 +223,8 @@ select uji.ditolak('select * from public.catatan_sinkron', 'anon baca dokumen');
 reset role;
 
 -- ---------- kelas diarsipkan: tertutup untuk guru
+-- Perintah migrasi atau SQL Editor berjalan tanpa akun.
+set request.jwt.claim.sub = '';
 update public.kelas set deleted_at = now()
   where id = 'c0000000-0000-0000-0000-00000000000a';
 set role authenticated;
@@ -231,5 +235,87 @@ select uji.sama(count(*), 1, 'dokumen kelas arsip tertutup, kop surat tetap')
 reset role;
 -- Nama kelas arsip boleh dipakai lagi.
 insert into public.kelas (jenjang, tingkat, nama) values ('sd_atas', 5, 'Kelas 5');
+
+-- ---------- guru mengelola kelasnya sendiri
+set role authenticated;
+set request.jwt.claim.sub = '22222222-0000-0000-0000-000000000002';
+select public.buat_kelas('Kelas 7 Sore', 'smp', 7::smallint, 'Matematika', '',
+  '{2,4}'::smallint[], '15.00') as kelas_a \gset
+select uji.sama(count(*), 1, 'guru A melihat kelas buatannya')
+  from public.kelas where id = :'kelas_a';
+select uji.sama(count(*), 1, 'pembuat otomatis menjadi pengampu')
+  from public.kelas_guru where kelas_id = :'kelas_a' and guru_id = auth.uid();
+select uji.sama(count(*), 1, 'pembuat tercatat')
+  from public.kelas where id = :'kelas_a' and dibuat_oleh = auth.uid();
+select uji.ditolak($$select public.buat_kelas('kelas 7 SORE ', 'smp', 7::smallint,
+  'Matematika', '', '{2}'::smallint[], '15.00')$$, 'nama kembar milik guru yang sama');
+select uji.ditolak($$select public.buat_kelas('Private Salah', 'private', 5::smallint,
+  'Matematika', '', '{2}'::smallint[], '15.00')$$, 'private dengan tingkat lewat buat_kelas');
+
+-- Guru A boleh mengubah kelasnya, termasuk memeriksa hasilnya.
+update public.kelas set nama = 'Kelas 7 Pagi', hari = '{1}'
+  where id = :'kelas_a' returning id;
+select uji.sama(count(*), 1, 'guru A mengubah kelasnya')
+  from public.kelas where id = :'kelas_a' and nama = 'Kelas 7 Pagi';
+select uji.ditolak(format($$update public.kelas set dibuat_oleh = %L where id = %L$$,
+  '33333333-0000-0000-0000-000000000003', :'kelas_a'), 'memindahkan kepemilikan kelas');
+select uji.ditolak(format($$update public.kelas set dibuat_oleh = null where id = %L$$,
+  :'kelas_a'), 'menghapus pembuat kelas');
+select uji.ditolak($$select public.buat_kelas('Kelas Tanpa Isi', 'smp', 7::smallint,
+  'Matematika', '', '{9}'::smallint[], '15.00')$$, 'hari di luar 1 sampai 7 lewat buat_kelas');
+
+-- Guru B sama sekali tidak melihat kelas A, tapi boleh memakai nama yang sama.
+set request.jwt.claim.sub = '33333333-0000-0000-0000-000000000003';
+select uji.sama(count(*), 0, 'guru B tidak melihat kelas buatan guru A')
+  from public.kelas where id = :'kelas_a';
+select uji.ditolak(format($$update public.kelas set nama = 'diambil' where id = %L$$,
+  :'kelas_a'), 'guru B mengubah kelas guru A');
+select public.buat_kelas('Kelas 7 Pagi', 'smp', 7::smallint, 'Matematika', '',
+  '{3}'::smallint[], '16.00') as kelas_b \gset
+select uji.sama(count(*), 2, 'guru B melihat kelasnya sendiri dan kelas 8')
+  from public.kelas;
+
+-- Akun belum aktif dan anon tidak bisa membuat kelas.
+set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-000000000000';
+select uji.ditolak($$select public.buat_kelas('Kelas Liar', 'smp', 7::smallint,
+  'Matematika', '', '{2}'::smallint[], '15.00')$$, 'akun belum aktif membuat kelas');
+reset role;
+set role anon;
+select uji.ditolak($$select public.buat_kelas('Kelas Liar', 'smp', 7::smallint,
+  'Matematika', '', '{2}'::smallint[], '15.00')$$, 'anon membuat kelas');
+reset role;
+
+-- Admin menugaskan guru B ke kelas A. Guru B boleh mengubah, tidak mengarsipkan.
+insert into public.kelas_guru (kelas_id, guru_id)
+  values (:'kelas_a', '33333333-0000-0000-0000-000000000003');
+set role authenticated;
+set request.jwt.claim.sub = '33333333-0000-0000-0000-000000000003';
+update public.kelas set materi = 'Pecahan' where id = :'kelas_a';
+select uji.sama(count(*), 1, 'pengampu bukan pembuat boleh mengubah isi kelas')
+  from public.kelas where id = :'kelas_a' and materi = 'Pecahan';
+select uji.ditolak(format($$update public.kelas set deleted_at = now() where id = %L$$,
+  :'kelas_a'), 'pengampu bukan pembuat mengarsipkan');
+
+-- Pembuat mengarsipkan kelasnya, dan kelas langsung tertutup untuk semua guru.
+set request.jwt.claim.sub = '22222222-0000-0000-0000-000000000002';
+update public.kelas set deleted_at = now() where id = :'kelas_a' returning id;
+select uji.sama(count(*), 0, 'kelas arsip hilang dari pembuatnya')
+  from public.kelas where id = :'kelas_a';
+set request.jwt.claim.sub = '33333333-0000-0000-0000-000000000003';
+select uji.sama(count(*), 0, 'kelas arsip hilang dari pengampu lain')
+  from public.kelas where id = :'kelas_a';
+reset role;
+-- Kelas yang diarsipkan guru tetap ada di server, dan nama boleh dipakai lagi.
+select uji.sama(count(*), 1, 'kelas arsip guru tetap tersimpan')
+  from public.kelas where id = :'kelas_a' and deleted_at is not null;
+set role authenticated;
+set request.jwt.claim.sub = '22222222-0000-0000-0000-000000000002';
+select public.buat_kelas('Kelas 7 Pagi', 'smp', 7::smallint, 'Matematika', '',
+  '{2}'::smallint[], '15.00');
+
+-- Kelas lama tanpa pembuat: guru pengampu tidak boleh mengarsipkannya.
+select uji.ditolak($$update public.kelas set deleted_at = now()
+  where id = 'c0000000-0000-0000-0000-00000000000c'$$, 'guru mengarsipkan kelas admin');
+reset role;
 
 \echo SEMUA UJI LULUS
