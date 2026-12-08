@@ -12,6 +12,7 @@ import 'screens/cetak.dart';
 import 'screens/kalender.dart';
 import 'screens/login.dart';
 import 'screens/menunggu.dart';
+import 'screens/pembaruan.dart';
 import 'screens/profil.dart';
 import 'screens/splash.dart';
 import 'sinkron.dart';
@@ -141,7 +142,10 @@ class _ShellState extends State<Shell> {
     if (supabaseSiap) {
       adaPerubahan.addListener(_kirimSegera);
       _berkala = Timer.periodic(const Duration(minutes: 5), _tarikBerkala);
-      WidgetsBinding.instance.addPostFrameCallback((_) => _sinkron());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _sinkron();
+        cekPembaruanOtomatis(context);
+      });
     }
   }
 

@@ -11,6 +11,7 @@ import '../ui.dart';
 import '../validasi.dart';
 import 'layar_auth.dart' show LabelKolom;
 import 'kelola_kelas.dart';
+import 'pembaruan.dart';
 import 'pengaturan.dart';
 import 'persetujuan.dart';
 
@@ -127,6 +128,7 @@ class _ProfilState extends State<Profil> {
         ),
         const JudulSeksi('Sinkron'),
         const _Sinkron(),
+        const BagianPembaruan(),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
           child: Column(
