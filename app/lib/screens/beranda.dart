@@ -315,8 +315,7 @@ class _Berikutnya extends StatelessWidget {
               const Padding(
                 padding: EdgeInsets.only(top: 4),
                 child: Text(
-                  'Buat kelas lewat Profil, lalu Kelola kelas. Kelas dari admin '
-                  'muncul setelah Anda mengetuk tombol sinkron di pojok kanan atas.',
+                  'Buat kelas lewat Profil. Kelas dari admin muncul setelah sinkron.',
                   style: TextStyle(color: C.muted, fontSize: 12, height: 1.5),
                 ),
               ),
