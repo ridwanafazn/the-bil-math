@@ -3,6 +3,10 @@
 Satu bagian per versi, judulnya `## versi+build`. Aplikasi membaca bagian
 versi yang terpasang, dan skrip rilis memakainya sebagai catatan rilis.
 
+## 1.0.3+4
+
+- Petunjuk di Beranda untuk akun tanpa kelas kini lebih singkat.
+
 ## 1.0.2+3
 
 - Petunjuk di Beranda kini menyebut letak tombol sinkron.
