@@ -24,7 +24,12 @@ if (-not $catatan) { throw 'Bagian CHANGELOG kosong.' }
 if (git status --porcelain) { throw 'Ada perubahan yang belum di-commit.' }
 git fetch origin main --quiet
 if ((git rev-parse HEAD) -ne (git rev-parse origin/main)) { throw 'HEAD belum sama dengan origin/main. Push dulu.' }
-if (gh release view $tag 2>$null) { throw "Rilis $tag sudah ada. Naikkan build di pubspec.yaml." }
+# gh menulis ke stderr saat rilis belum ada; itu bukan galat di sini.
+$ErrorActionPreference = 'Continue'
+gh release view $tag *> $null
+$sudahAda = ($LASTEXITCODE -eq 0)
+$ErrorActionPreference = 'Stop'
+if ($sudahAda) { throw "Rilis $tag sudah ada. Naikkan build di pubspec.yaml." }
 
 Push-Location app
 flutter build apk --release --dart-define-from-file=../env/dev.json
