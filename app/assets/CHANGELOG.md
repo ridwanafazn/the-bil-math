@@ -3,6 +3,10 @@
 Satu bagian per versi, judulnya `## versi+build`. Aplikasi membaca bagian
 versi yang terpasang, dan skrip rilis memakainya sebagai catatan rilis.
 
+## 1.0.2+3
+
+- Petunjuk di Beranda kini menyebut letak tombol sinkron.
+
 ## 1.0.1+2
 
 - Guru bisa membuat, mengubah, dan mengarsipkan kelasnya sendiri lewat Profil, Kelola kelas.
