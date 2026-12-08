@@ -39,6 +39,10 @@ powershell -File tool/rilis.ps1
 
 Apk di rilis publik karena repo publik, dan memuat isi `env/dev.json`. Isinya hanya alamat Supabase dan kunci publishable. Jangan pernah memasukkan service role ke berkas itu.
 
+## Pembaruan pertama di tiap HP
+
+Android meminta izin Pasang aplikasi tidak dikenal untuk The Bil Math. Ketuk Pengaturan, nyalakan izinnya, kembali ke aplikasi, lalu ketuk Perbarui lagi. Izin ini hanya sekali. Beri tahu guru sebelum pembaruan pertama.
+
 ## Uji tanpa menerbitkan
 
 `--dart-define=UPDATE_URL=...` mengganti alamat rilis. Sajikan JSON berformat GitHub dari komputer, lalu `adb reverse tcp:8000 tcp:8000` dan pakai `http://localhost:8000/latest.json`. Hanya localhost dan 127.0.0.1 yang boleh http; selain itu wajib https.

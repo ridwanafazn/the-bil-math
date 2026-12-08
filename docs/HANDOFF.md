@@ -44,8 +44,8 @@ cd app; flutter build apk --release --dart-define-from-file=../env/dev.json
 ```
 
 - Hasil: `app/build/app/outputs/flutter-apk/app-release.apk`, sekitar 69 MB karena memuat semua jenis prosesor. Target PRD di bawah 30 MB belum tercapai.
-- Masih ditandatangani **kunci debug**. Cukup untuk uji coba, bukan untuk dibagikan resmi. Ganti ke kunci rilis sendiri akan mengharuskan copot pasang sekali.
-- Versi rilis terpasang di Samsung A35 pada 3 Desember 2026.
+- Rilis resmi ditandatangani kunci rilis dan diterbitkan lewat `tool/rilis.ps1` ([RILIS](RILIS.md)). Pembaruan dari dalam aplikasi sudah dibuktikan di Samsung A35 pada 8 Desember 2026: 1.0.1 menawarkan 1.0.2, terpasang di atas yang lama, sesi tetap masuk, Yang baru tampil sekali.
+- Pembaruan pertama di tiap HP meminta izin Pasang aplikasi tidak dikenal untuk The Bil Math. Android membawa pengguna ke Pengaturan, dan setelah izin dinyalakan pengguna mengetuk Perbarui lagi. Pesan galat di aplikasi masih umum, belum menyebut izin ini.
 - `flutter clean` menghapus berkas APK.
 
 ### Server dan akun
